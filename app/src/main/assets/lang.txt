@@ -1,0 +1,51 @@
+! Luật riêng của Lặng, bổ sung cho các danh sách tải về
+! Phiên bản: 2026123101
+! Mỗi lần sửa phải tăng số phiên bản (năm tháng ngày + số thứ tự), app chỉ nhận bản có số lớn hơn.
+! Sửa chặn nhầm hoặc chặn thêm cho toàn máy:  !dns-allow tenmien.vn   và   !dns-block tenmien.vn
+! Báo có bản app mới:  ! App: mã-phiên-bản tên-phiên-bản đường-dẫn-github
+! --- YouTube bản web
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(set-constant, ytInitialPlayerResponse.adPlacements, undefined)
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(set-constant, ytInitialPlayerResponse.adSlots, undefined)
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(set-constant, ytInitialPlayerResponse.playerAds, undefined)
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(json-prune, adPlacements adSlots playerAds playerResponse.adPlacements playerResponse.adSlots playerResponse.playerAds [].playerResponse.adPlacements [].playerResponse.adSlots [].playerResponse.playerAds)
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(json-prune-fetch-response, adPlacements adSlots playerAds playerResponse.adPlacements playerResponse.adSlots playerResponse.playerAds, , propsToMatch, /youtubei\/v1\/(player|get_watch|next)/)
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(json-prune-xhr-response, adPlacements adSlots playerAds playerResponse.adPlacements playerResponse.adSlots playerResponse.playerAds, , propsToMatch, /youtubei\/v1\/(player|get_watch|next)/)
+youtube.com##ad-slot-renderer
+youtube.com##ytm-promoted-sparkles-web-renderer
+youtube.com##ytm-promoted-sparkles-text-search-renderer
+youtube.com##ytm-promoted-video-renderer
+youtube.com##ytm-companion-slot
+youtube.com##ytm-companion-ad-renderer
+youtube.com##ytm-statement-banner-renderer
+youtube.com##ytm-rich-item-renderer:has(ad-slot-renderer)
+youtube.com##ytd-ad-slot-renderer
+youtube.com##ytd-in-feed-ad-layout-renderer
+youtube.com##ytd-promoted-sparkles-web-renderer
+youtube.com##ytd-rich-item-renderer:has(ytd-ad-slot-renderer)
+youtube.com##ytd-banner-promo-renderer
+youtube.com##ytd-companion-slot-renderer
+youtube.com###masthead-ad
+youtube.com###player-ads
+youtube.com##.ytp-ad-overlay-container
+||youtube.com/pagead/$important
+||youtube.com/api/stats/ads$important
+||youtube.com/get_midroll_
+! --- Khung quảng cáo phổ biến
+##ins.adsbygoogle
+##.adsbygoogle
+##iframe[src*="googleads.g.doubleclick.net"]
+##div[id^="div-gpt-ad"]
+##div[id^="google_ads_iframe"]
+##div[id^="adm-slot-"]
+##div[id^="ads_zone"]
+##div[id^="admzone"]
+##zone[id^="admzone"]
+##.trc_related_container
+##.OUTBRAIN
+! --- Tiếp thị liên kết mở app mua sắm khi bấm vào trang
+||shope.ee^$popup,third-party
+||s.shopee.vn^$popup,third-party
+||s.lazada.vn^$popup,third-party
+||go.isclix.com^$popup
+||shorten.asia^$popup
+||vt.tiktok.com^$popup,third-party

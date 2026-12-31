@@ -1,0 +1,1 @@
+package android.content.res; import java.io.*; public class AssetManager { public InputStream open(String s) throws IOException { return new FileInputStream("/home/claude/lang/app/src/main/assets/"+s); } }

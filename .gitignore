@@ -1,0 +1,9 @@
+build/
+signing/
+*.p12
+*.jks
+*.keystore
+*.apk
+__pycache__/
+app/src/main/assets/index.html
+app/src/main/assets/browser.html

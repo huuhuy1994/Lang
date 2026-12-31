@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Lặng</string>
+    <string name="web">Duyệt web</string>
+    <string name="web_long">Duyệt web không quảng cáo</string>
+    <color name="icon">#00654D</color>
+    <color name="bg">#ECF1EF</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">#00795C</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
