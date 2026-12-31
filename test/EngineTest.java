@@ -3,7 +3,7 @@ public class EngineTest {
     static int ok, bad; static void t(String n, boolean c) { if (c) ok++; else { bad++; System.out.println("  HỎNG: " + n); } }
     static final int S=AdEngine.SCRIPT, I=AdEngine.IMAGE, X=AdEngine.XHR, F=AdEngine.FRAME, P=AdEngine.POPUP;
     static AdEngine of(String... l) throws Exception { AdEngine e = new AdEngine(); e.load(new ByteArrayInputStream(String.join("\n", l).getBytes("UTF-8"))); return e; }
-    static AdEngine real() throws Exception { AdEngine e = new AdEngine(); for (String f : new String[]{"ag_2_optimized","ag_11_optimized","ag_18_optimized","abpvn_ublock"}) try (InputStream i = new FileInputStream("/tmp/lists/" + f + ".txt")) { e.load(i); } return e; }
+    static AdEngine real() throws Exception { AdEngine e = new AdEngine(); for (String f : new String[]{"ag_2_optimized","ag_11_optimized","ag_18_optimized","abpvn_ublock","ua_filters","ua_quick-fixes","ua_filters-mobile"}) try (InputStream i = new FileInputStream("/tmp/lists/" + f + ".txt")) { e.load(i); } return e; }
     public static void main(String[] a) throws Exception {
         AdEngine e = of("||ads.com^", "||cdn.net^$script,third-party", "/banner/*/img^", "|https://exact.org/|", "&adslot=", "@@||ads.com/ok.js", "||imp.com^$important", "@@||imp.com^", "||img.vn/qc/$image,domain=bao.vn|~sub.bao.vn", "/^https?:\\/\\/[a-z]{8}\\.xyz\\//$script",
             "||da.com^$denyallow=ok.da.com", "*$script,third-party,domain=phim.*", "||pop.vn^$popup", "||bf.com^", "||bf.com^$badfilter", "||re.com/a.js$script,redirect=noopjs", "||csp.com^$csp=script-src 'none'", ".swf|", "||long.com/ads-*-300x250.", "@@||free.vn^$document", "@@||gh.vn^$generichide", "!#if env_firefox", "||ff.com^", "!#else", "||cr.com^", "!#endif", "||end.com^$xhr,1p");

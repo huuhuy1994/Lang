@@ -282,8 +282,9 @@ public final class Bridge {
                 .append(u != null && u.error() != null ? ", lỗi: " + u.error() : "").append("\nMức chặn: ").append(core.level()).append(", ").append(core.rules.distinct()).append(" tên miền khác nhau");
         int[] n = core.stats.todayCounts();
         OwnRules own = core.ownRules();
+        String yt = WebFilter.youtube;
         b.append("\nHôm nay: ").append(n[0]).append(" truy vấn, chặn ").append(n[1]).append("\nNhận ra ứng dụng gửi truy vấn: ").append(core.stats.knowsApps() ? "có" : "chưa thấy")
-                .append("\nTrình duyệt: đã chặn ").append(core.prefs.getLong("webTotal", 0)).append(" lượt").append("\nLuật riêng: ").append(own == null ? "thiếu" : own.version)
+                .append("\nTrình duyệt: đã chặn ").append(core.prefs.getLong("webTotal", 0)).append(" lượt").append("\nYouTube: ").append(yt == null ? "chưa mở từ lúc bật app" : yt).append("\nLuật riêng: ").append(own == null ? "thiếu" : own.version)
                 .append("\nKhông giới hạn pin: ").append(((PowerManager) a.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(a.getPackageName()) ? "có" : "chưa");
         for (Catalog.Source s : core.sources()) if (core.isOn(s) && core.listError(s.id) != null) b.append("\nBộ lọc ").append(s.name).append(": ").append(core.listError(s.id));
         String crash = core.lastCrash();

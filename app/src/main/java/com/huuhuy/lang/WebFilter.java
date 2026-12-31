@@ -25,6 +25,8 @@ final class WebFilter {
     private final Core core;
     /** Tên ngẫu nhiên mỗi lần chạy để trang web không dò ra cầu nối. */
     final String bridge = "_" + Long.toString(Math.abs(new java.util.Random().nextLong()), 36);
+    /** Số đếm gần nhất khi xem YouTube, xem page.js. */
+    static volatile String youtube;
     private volatile AdEngine engine;
     private volatile String script;
     private boolean loading, again;

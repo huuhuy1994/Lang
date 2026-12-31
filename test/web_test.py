@@ -1,4 +1,4 @@
-import subprocess, json, urllib.parse, urllib.request, time, sys
+import re, subprocess, json, urllib.parse, urllib.request, time, sys
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen(['java', '-cp', '/tmp/out:/tmp/tout', 'EngineServer', 'test/web_rules.txt'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL); srv.stdout.readline()
 get = lambda p, **q: urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:8199/' + p + '?' + urllib.parse.urlencode({'z': 1, **q})).read().decode()
@@ -7,7 +7,7 @@ def t(n, c, x=''):
     global ok, bad
     if c: ok += 1
     else: bad += 1; print('  HỎNG:', n, x)
-SHIM = '''(()=>{const g=(p,q)=>{const x=new XMLHttpRequest();x.open('GET','http://127.0.0.1:8199/'+p+'?z=1&'+q,false);x.send();return x.responseText};window.zzbr={c:u=>g('c','u='+encodeURIComponent(u)),f:u=>g('b','t=16&p='+encodeURIComponent(location.href)+'&u='+encodeURIComponent(u))[0]==='1',k:()=>{}}})();'''
+SHIM = '''(()=>{const g=(p,q)=>{const x=new XMLHttpRequest();x.open('GET','http://127.0.0.1:8199/'+p+'?z=1&'+q,false);x.send();return x.responseText};window.zzbr={c:u=>g('c','u='+encodeURIComponent(u)),f:u=>g('b','t=16&p='+encodeURIComponent(location.href)+'&u='+encodeURIComponent(u))[0]==='1',k:()=>{},d:s=>{window.__Y=JSON.parse(s)},t:(x,y)=>{(window.__taps=window.__taps||[]).push([x,y])}}})();'''
 T = '''<!DOCTYPE html><html><head><meta charset=utf-8><script>window.R={};window.cfg={ads:{on:true,n:5}};R.on=cfg.ads.on;R.n=cfg.ads.n;isVip=false;R.vip=isVip;</script>
 <script>R.before=1; try{ popunder; }catch(e){ R.aopr=e.name }</script>
 <script>/* qcScript */ R.acsStart=1; document.createElement('div'); R.acsEnd=1;</script>
@@ -61,5 +61,50 @@ with sync_playwright() as pw:
         p.goto(f'https://{host}.youtube.com/watch?v=1'); p.wait_for_timeout(700); R = p.evaluate('R'); c = lambda o: o and not any(k in o for k in ('adPlacements', 'playerAds', 'adSlots')) and o['streamingData']['ok'] == 2
         t(host + ' YouTube dữ liệu đầu', R['ini'] == [None, None, None, 1, 'Bài hát'], R['ini']); t(host + ' YouTube video kế', c(R.get('next')) and c(R.get('next2')), R.get('next')); t(host + ' YouTube bấm bỏ qua', R.get('skip') == 1); t(host + ' YouTube ô quảng cáo', not vis('ad2') and vis('v1'), (vis('ad1'), vis('ad2')))
     t('m YouTube ô tài trợ', True); p.goto('https://metruyencv.com/'); p.wait_for_timeout(300); t('ABPVN: metruyencv', not vis('q') and vis('c'))
-    p.goto('https://csp.vn/'); p.wait_for_timeout(300); t('trang có CSP chặt', not vis('g') and vis('m')); b.close()
+    p.goto('https://csp.vn/'); p.wait_for_timeout(300); t('trang có CSP chặt', not vis('g') and vis('m')); 
+    # ---------- YouTube di động: các kiểu né bộ lọc
+    YT2 = '''<!DOCTYPE html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width"><style>#movie_player{position:relative;width:390px;height:220px;background:#234}.ytp-skip-ad-button{position:absolute;right:10px;bottom:20px;width:120px;height:40px}</style><script>
+window.R={};const Q=new URLSearchParams(location.search),mode=Q.get('m')||'';var ytInitialPlayerResponse=null;ytInitialPlayerResponse={videoDetails:{title:'A'},adPlacements:[1],deep:{adSlots:[2],ok:1}};R.ini=JSON.stringify(ytInitialPlayerResponse);</script></head><body>
+<div id=movie_player class="html5-video-player"><video></video></div><script>
+const body=()=>JSON.stringify({context:{client:{clientName:'MWEB'}},playerRequest:{videoId:'aaaaaaaaaaa',playbackContext:{contentPlaybackContext:{x:1}}},watchNextRequest:{videoId:'aaaaaaaaaaa'}});
+const ads=o=>/"(adPlacements|adSlots|playerAds)"/.test(JSON.stringify(o));
+(async()=>{
+ R.req=await (await fetch(new Request('/youtubei/v1/get_watch?prettyPrint=false',{method:'POST',body:body()}))).json();
+ const f=document.createElement('iframe');f.style.display='none';document.body.appendChild(f);const w=f.contentWindow;
+ R.steal=ads(await (await w.fetch('/youtubei/v1/player?k=1',{method:'POST',body:'{}'})).json()); R.stealParse=ads(w.JSON.parse('{"adPlacements":[1],"a":2}')); R.stealReq=JSON.parse(w.JSON.stringify(JSON.parse(body()))).playerRequest.params;
+ const d=document.createElement('div');d.innerHTML='<iframe></iframe>';document.body.append(d);R.steal2=ads(window.frames[1].JSON.parse('{"adSlots":[1]}'));
+ R.pre=await (await fetch('/youtubei/v1/navigation/resolve_url?x=1',{method:'POST',body:'{}'})).text();
+ const x=new XMLHttpRequest();x.open('POST','/youtubei/v1/player?x=1');x.responseType='json';x.onload=()=>R.xhr=x.response;x.send('{}');
+ const y=new XMLHttpRequest();y.open('POST','/youtubei/v1/player?y=1');y.onload=()=>R.xhr2=JSON.parse(y.responseText);y.send('{}');
+ const rd=(await fetch('/youtubei/v1/player?s=1',{method:'POST',body:'{}'})).body.getReader();let s='';for(;;){const c=await rd.read();if(c.done)break;s+=new TextDecoder().decode(c.value)}R.stream=s.includes('"adPlacements"');
+})();
+if(mode){const p=document.getElementById('movie_player'),v=p.querySelector('video');let cur=0,rate=1,muted=false,ad=true;R.seen=[];
+ for(const [k,g,z] of [['currentTime',()=>cur,n=>{cur=n;if(ad&&mode==='seek'&&n>14)end()}],['duration',()=>15],['paused',()=>false],['muted',()=>muted,n=>{muted=n}],['playbackRate',()=>rate,n=>{rate=n}]])Object.defineProperty(v,k,{configurable:true,get:g,set:z||(()=>{})});
+ const end=()=>{ad=false;p.classList.remove('ad-showing');R.end=performance.now()-t0;const b=p.querySelector('button');if(b)b.remove()};const t0=performance.now();
+ if(mode!=='api')p.classList.add('ad-showing');p.getAdState=()=>ad?1:-1;p.getPlayerResponse=()=>({adPlacements:[1],playerConfig:{ssapConfig:{}}});p.loadVideoById=i=>{R.load=i;if(mode==='reload'||mode==='api')end()};
+ if(mode==='tap')p.insertAdjacentHTML('beforeend','<button class="ytp-skip-ad-button">Bỏ qua</button>'),p.querySelector('button').onclick=e=>{if(e.isTrusted)end();else R.fake=1};
+ setInterval(()=>{const c=p.querySelector('.lang-cover');R.cover=!!c;R.muted=muted;R.rate=rate},50);}
+</script></body></html>'''
+    def route2(r):
+        u, f = r.request.url, r.fulfill
+        if '127.0.0.1:8199' in u: return r.continue_()
+        J = lambda o: f(body=json.dumps(o), content_type='application/json')
+        if 'get_watch' in u:
+            q = json.loads(r.request.post_data); ok_ = q['playerRequest'].get('params') == 'eAFgAQ'
+            return J([{'playerResponse': {'streamingData': 'sạch' if ok_ else 'quảng cáo ghép sẵn', **({} if ok_ else {'adSlots': [1]})}}, {'watchNextResponse': 1}])
+        if 'resolve_url' in u: return J({'endpoint': {'watchEndpoint': {'unserializedPrefetchData': {'playerResponse': {'adPlacements': [1], 'adSlots': [1], 'ok': 1}, 'raw': json.dumps({'adPlacements': [1]})}}}})
+        if '/youtubei/v1/player' in u: return J({'playerResponse': {'adPlacements': [1], 'x': {'adSlots': [2]}}, 'adBreakHeartbeatParams': 'z', 'playerAds': [1], 'streamingData': {'ok': 1}})
+        return f(body=YT2 if 'youtube.com' in u else '', content_type='text/html')
+    c2 = b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=True); c2.add_init_script(SHIM + js); c2.route('**/*', route2); p = c2.new_page(); errs = []; p.on('pageerror', lambda e: errs.append(str(e)))
+    p.goto('https://m.youtube.com/watch?v=aaaaaaaaaaa'); p.wait_for_timeout(2500); R = p.evaluate('R'); none = lambda o: not re.search(r'"(adPlacements|adSlots|playerAds)"', json.dumps(o))
+    t('YT2 xin bản sạch', R['req'][0]['playerResponse']['streamingData'] == 'sạch', R['req']); t('YT2 dữ liệu trong trang', R['ini'] == '{"videoDetails":{"title":"A"},"deep":{"ok":1}}', R['ini']); t('YT2 khung ẩn', R['steal'] is False and R['stealParse'] is False and R['steal2'] is False and R['stealReq'] == 'eAFgAQ', R)
+    t('YT2 nạp sẵn', none(R['pre']) and '"ok"' in R['pre'] and 'no_adPlacements' in R['pre'] and not re.search(r'\\"adPlacements\\"', R['pre']), R['pre']); t('YT2 XHR', none(R['xhr']) and none(R['xhr2']) and R['xhr']['streamingData']['ok'] == 1, (R['xhr'], R['xhr2'])); t('YT2 đọc theo dòng', R['stream'] is False); Y = p.evaluate('window.__Y'); t('YT2 ghi nhận', Y and Y['ask'] >= 2 and Y['c'] == 'MWEB' and Y['api'].get('get_watch') == 1 and Y['fr'] >= 2 and 'aaaaaaaaaaa' not in json.dumps(Y), Y); print('Ghi nhận mẫu:', json.dumps(Y, ensure_ascii=False))
+    for m, how in (('seek', 'tua'), ('tap', 'chạm'), ('reload', 'nạp lại'), ('api', 'nạp lại')):
+        p.goto(f'https://m.youtube.com/watch?v=aaaaaaaaaaa&m={m}'); covered = False
+        for i in range(70):
+            p.wait_for_timeout(100); covered = covered or p.evaluate('!!R.cover&&R.muted')
+            for x, y in p.evaluate('window.__taps?window.__taps.splice(0):[]'): p.mouse.click(x * 390, y * 800)
+            if p.evaluate('R.end'): break
+        p.wait_for_timeout(1900); R = p.evaluate('R'); Y = p.evaluate('window.__Y'); t(f'YT2 quảng cáo lọt kiểu {m}', R.get('end') and (covered or m == 'seek') and R['cover'] is False and R['muted'] is False and R['rate'] == 1 and how in Y['how'] and 'adPlacements ssapConfig' in Y['left'], (R.get('end'), covered, R.get('cover'), R.get('muted'), R.get('rate'), Y)); print(f'   {m}: hết sau {R.get("end") or -1:.0f} ms')
+    t('YT2 không lỗi mã', not errs, errs[:3]); b.close()
 print(f'Đạt {ok}, hỏng {bad}'); srv.kill(); sys.exit(bad)

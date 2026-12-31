@@ -100,16 +100,73 @@ function pruner(paths, needs) {
     return o;
   };
 }
+/*JEDIT*/
+/* Sửa dữ liệu JSON theo đường dẫn: "..nodes.*[?.qc]" xoá, "[?.a=="X"].b+={"c":1}" thêm, ".a=false" đặt lại */
+function jedit(q) {
+  q = q.replace(/^v\d:/, '').trim();
+  let i = 0;
+  const lit = () => { const c = q[i]; let j = i + 1; while (j < q.length && q[j] !== c) j += q[j] === '\\' ? 2 : 1; const v = q.slice(i, j + 1); i = j + 1; return v; };
+  const name = () => { const m = /^[\w$-]+/.exec(q.slice(i)); if (!m) throw 0; i += m[0].length; return m[0]; };
+  function path(end) {
+    const steps = []; if (q[i] === '$' || q[i] === '@') i++;
+    while (i < q.length && !end.includes(q[i])) {
+      if (q[i] === '.') {
+        const deep = q[i + 1] === '.'; i += deep ? 2 : 1;
+        if (q[i] === '*') { i++; steps.push({ all: 1, deep }); } else if (q[i] === '/') { const r = lit(); steps.push({ re: new RegExp(r.slice(1, -1)), deep }); } else if (q[i] === '[') steps.push({ self: 1, deep }); else steps.push({ k: name(), deep });
+      } else if (q[i] === '[') {
+        i++;
+        if (q[i] === '?') {
+          i++; let no = false; if (q[i] === '!') { no = true; i++; }
+          const p = path(']=!^$*<>'), o = /^(==|!=|\^=|\$=|\*=|<=|>=|<|>|=(?=\/))/.exec(q.slice(i)); let op = '', v;
+          if (o) { op = o[0]; i += op.length; if (q[i] === '/') { const r = lit(); v = new RegExp(r.slice(1, -1)); } else if (q[i] === '"' || q[i] === "'") { const r = lit(); v = r.slice(1, -1).replace(/\\(.)/g, '$1'); } else { const m = /^[^\]]+/.exec(q.slice(i)); i += m[0].length; v = JSON.parse(m[0]); } }
+          if (q[i++] !== ']') throw 0; steps.push({ p, op, v, no });
+        } else if (q[i] === '*') { i += 2; steps.push({ all: 1 }); } else if (q[i] === '"' || q[i] === "'") { const r = lit(); i++; steps.push({ k: r.slice(1, -1) }); } else { const m = /^-?\d+/.exec(q.slice(i)); if (!m) throw 0; i += m[0].length + 1; steps.push({ n: +m[0] }); }
+      } else throw 0;
+    }
+    return steps;
+  }
+  const steps = path('+=');
+  let act = null; const rest = q.slice(i);
+  if (rest.startsWith('+=')) { const v = JSON.parse(rest.slice(2)); act = (p, k) => { if (p[k] && typeof p[k] === 'object') Object.assign(p[k], v); }; }
+  else if (rest.startsWith('=repl(')) { const v = JSON.parse(rest.slice(6, -1)), m = /^\/(.+)\/([a-z]*)$/.exec(v.regex), r = m ? new RegExp(m[1], m[2]) : new RegExp(v.regex); act = (p, k) => { if (typeof p[k] === 'string') p[k] = p[k].replace(r, v.replacement); }; }
+  else if (rest.startsWith('=')) { const v = JSON.parse(rest.slice(1)); act = (p, k) => { p[k] = v; }; }
+  else if (rest) throw 0;
+  const isObj = v => v !== null && typeof v === 'object';
+  const cmp = (a, op, v) => op === '==' ? a === v : op === '!=' ? a !== v : op === '^=' ? String(a).startsWith(v) : op === '$=' ? String(a).endsWith(v) : op === '*=' ? String(a).includes(v) : op === '=' ? v.test(String(a)) : op === '<' ? a < v : op === '>' ? a > v : op === '<=' ? a <= v : a >= v;
+  function find(ss, start) {
+    let cur = start;
+    for (const t of ss) {
+      const out = [];
+      if (t.p) { for (const c of cur) { const r = isObj(c[0][c[1]]) ? find(t.p, [c]) : []; if ((t.op ? r.some(x => cmp(x[0][x[1]], t.op, t.v)) : r.length > 0) !== t.no) out.push(c); } cur = out; continue; }
+      const step = o => { if (!isObj(o)) return; if (t.all) for (const k of Object.keys(o)) out.push([o, Array.isArray(o) ? +k : k]); else if (t.re) { for (const k of Object.keys(o)) if (t.re.test(k)) out.push([o, k]); } else if (t.n !== undefined) { const n = t.n < 0 ? o.length + t.n : t.n; if (n in o) out.push([o, n]); } else if (Object.prototype.hasOwnProperty.call(o, t.k)) out.push([o, t.k]); };
+      for (const c of cur) {
+        if (!t.deep) { step(c[0][c[1]]); continue; }
+        const st = [c]; let left = 200000;
+        while (st.length && left-- > 0) { const [p, k] = st.pop(), o = p[k]; if (t.self) out.push([p, k]); else step(o); if (isObj(o)) for (const x of Object.keys(o)) if (isObj(o[x])) st.push([o, Array.isArray(o) ? +x : x]); }
+      }
+      cur = out; if (!cur.length) break;
+    }
+    return cur;
+  }
+  return o => {
+    if (!isObj(o)) return o;
+    const box = { r: o }; let hits; try { hits = find(steps, [[box, 'r']]); } catch (e) { return o; }
+    if (act) hits.forEach(([p, k]) => act(p, k));
+    else hits.sort((a, b) => typeof a[1] === 'number' && typeof b[1] === 'number' ? b[1] - a[1] : 0).forEach(([p, k]) => { if (p === box) return; if (Array.isArray(p)) p.splice(k, 1); else delete p[k]; });
+    return box.r;
+  };
+}
+/*HẾT JEDIT*/
 /* điều kiện "url method:POST" cho fetch và XHR */
 function request(cond) {
   const c = (cond || '').split(/\s+/).filter(Boolean).map(x => { const m = /^(url|method|mode|body|destination|credentials):(.+)$/.exec(x); return m ? [m[1], test(m[2])] : ['url', test(x)]; });
   return r => c.every(([k, t]) => t(String(r[k] === undefined ? '' : r[k])));
 }
-const info = (a) => { const r = a[0], o = a[1] || {}; return r instanceof Request ? { url: r.url, method: o.method || r.method, mode: r.mode, body: o.body } : { url: String(r), method: o.method || 'GET', mode: o.mode, body: o.body }; };
+const info = (a) => { const r = a[0], o = a[1] || {}; return r && typeof r === 'object' && typeof r.url === 'string' ? { url: r.url, method: o.method || r.method, mode: r.mode, body: o.body } : { url: String(r), method: o.method || 'GET', mode: o.mode, body: o.body }; };
 const body = b => b === 'emptyArr' ? '[]' : b === 'emptyObj' ? '{}' : b === 'true' ? 'true' : /^length:|^war:/.test(b || '') || b === 'emptyStr' ? '' : b || '';
 
 /* ---------- các đoạn vá trang ---------- */
-const pruners = [], fetchPrune = [], fetchBlock = [], xhrBlock = [], xhrPrune = [], textPrune = [];
+const reqEdit = [], pruners = [], fetchPrune = [], fetchBlock = [], xhrBlock = [], xhrPrune = [], textPrune = [];
 function timer(name, needle, delay, on) {
   const t = test(needle), d = delay === undefined || delay === '' ? null : delay[0] === '!' ? x => x !== +delay.slice(1) : x => x === +delay;
   wrap(W, name, (f, th, a) => { if (t(str(a[0])) && (!d || d(+a[1] || 0))) on(a); return RA(f, th, a); });
@@ -181,15 +238,116 @@ const F = {
   'disable-newtab-links'() { D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target]'); if (a && /blank|new/i.test(a.target)) a.target = '_self'; }, true); },
   'prevent-refresh'() { const run = () => D.querySelectorAll('meta[http-equiv="refresh" i]').forEach(() => W.stop()); ready(run); },
   'nofab'() { const f = function () {}; f.prototype.check = f.prototype.emitEvent = f.prototype.setOption = f.prototype.onDetected = noop; f.prototype.onNotDetected = function (g) { g(); return this; }; f.prototype.on = function (d, g) { if (!d) g(); return this; }; const i = new f(); ['FuckAdBlock', 'BlockAdBlock', 'SniffAdBlock'].forEach(k => { try { W[k] = f; } catch (e) { /* khoá */ } }); ['fuckAdBlock', 'blockAdBlock', 'sniffAdBlock'].forEach(k => { try { W[k] = i; } catch (e) { /* khoá */ } }); },
-  'google-ima'() { ima(); }
+  'google-ima'() { ima(); },
+  'json-edit'(q, k, v) { const f = jedit(q), t = k === 'matches' ? test(v) : null; pruners.push(t ? (o, raw) => raw === undefined || t(raw) ? f(o) : o : f); },
+  'json-edit-fetch-response'(q, k, v) { fetchPrune.push([request(k === 'propsToMatch' ? v : k), jedit(q)]); },
+  'json-edit-xhr-response'(q, k, v) { xhrPrune.push([request(k === 'propsToMatch' ? v : k), jedit(q)]); },
+  'json-edit-fetch-request'(q, k, v) { reqEdit.push([request(k === 'propsToMatch' ? v : k), jedit(q)]); },
+  'edit-inbound-object'(chain, pos, q) { const f = jedit(q); trapFn(chain, a => { const n = +pos; if (a[n] && typeof a[n] === 'object') f(a[n]); }); },
+  'edit-object-on-setter'(chain, q) { const f = jedit(q); let cur = W[chain]; const d = Object.getOwnPropertyDescriptor(W, chain); if (chain.includes('.') || (d && !d.configurable)) return; Object.defineProperty(W, chain, { configurable: true, enumerable: true, get: () => d && d.get ? d.get.call(W) : cur, set(v) { f(v); if (d && d.set) d.set.call(W, v); cur = v; } }); },
+  'replace-fetch-response'(p, r, c) { swapText(p, r, c, 1); }, 'replace-xhr-response'(p, r, c) { swapText(p, r, c, 2); },
+  'prevent-dom-bypass'() { frames(); },
+  'popads-dummy'() { ['PopAds', 'popns'].forEach(k => { try { Object.defineProperty(W, k, { value: {}, writable: false }); } catch (e) { /* khoá */ } }); },
+  'lang-youtube'() { youtube(); }
 };
+function trapFn(chain, on) { const p = chain.split('.'), k = p.pop(); let o = W; for (const x of p) { o = o && o[x]; } if (o) wrap(o, k, (f, th, a) => { try { on(a); } catch (e) { /* dữ liệu lạ */ } return RA(f, th, a); }); }
+function swapText(p, r, c, way) { const m = /^\/(.+)\/([a-z]*)$/s.exec(p || ''); if (!p) return; textPrune.push([request(c), m ? new RegExp(m[1], m[2]) : new RegExp(esc(p), 'g'), r || '', way]); }
+
+/* Trang có thể tạo khung ẩn để lấy hàm nguyên gốc của trình duyệt rồi gọi vòng qua bộ lọc: đưa hàm đã lọc vào cả khung đó */
+let framesOn = false, framePatched = 0;
+function frames() {
+  if (framesOn) return; framesOn = true;
+  const fix = w => {
+    try {
+      if (!w || w === W || w.JSON.parse === W.JSON.parse) return;
+      w.JSON.parse = W.JSON.parse; w.JSON.stringify = W.JSON.stringify; w.fetch = new Proxy(W.fetch, { apply: (f, t, a) => RA(f, W, a) }); w.XMLHttpRequest = W.XMLHttpRequest;
+      for (const k of ['json', 'text']) w.Response.prototype[k] = W.Response.prototype[k];
+      framePatched++;
+    } catch (e) { /* khung khác nguồn */ }
+  };
+  const P = HTMLIFrameElement.prototype, win = Object.getOwnPropertyDescriptor(P, 'contentWindow'), doc = Object.getOwnPropertyDescriptor(P, 'contentDocument');
+  Object.defineProperty(P, 'contentWindow', { ...win, get() { const w = win.get.call(this); fix(w); return w; } });
+  Object.defineProperty(P, 'contentDocument', { ...doc, get() { const d = doc.get.call(this); if (d) fix(d.defaultView); return d; } });
+  const scan = n => { try { if (n && n.nodeType === 1) { if (n.localName === 'iframe') fix(win.get.call(n)); else if (n.firstElementChild) n.querySelectorAll('iframe').forEach(x => fix(win.get.call(x))); } } catch (e) { /* bỏ qua */ } };
+  for (const k of ['appendChild', 'insertBefore', 'replaceChild']) wrap(Node.prototype, k, (f, th, a) => { const n = a[0], many = n && n.nodeType === 11 ? [...n.childNodes] : null, r = RA(f, th, a); if (many) many.forEach(scan); else scan(n); return r; });
+  for (const k of ['append', 'prepend', 'replaceChildren', 'after', 'before']) wrap(Element.prototype, k, (f, th, a) => { const r = RA(f, th, a); a.forEach(scan); return r; });
+}
+
+/* ---------- YouTube ----------
+   Lớp 1: xin máy chủ bản không quảng cáo. Lớp 2: đổi tên các mục quảng cáo trong mọi dữ liệu nhận về.
+   Lớp 3: quảng cáo vẫn phát thì che, tắt tiếng, tua hết, bấm bỏ qua, cuối cùng nạp lại video. */
+function youtube() {
+  const Y = { n: 0, ask: 0, cut: {}, api: {}, ad: 0, how: {}, left: '' };
+  let noteT = 0; const add = (o, k) => { o[k] = (o[k] || 0) + 1; if (!noteT) noteT = setTimeout(() => { noteT = 0; Y.fr = framePatched; try { br.d(JSON.stringify(Y)); } catch (e) { /* bản app cũ */ } }, 1500); };
+  const KEY = /(\\*)"(adPlacements|adSlots|playerAds|adBreakHeartbeatParams)\1"(\s*:)/g;
+  const has = s => s.includes('adPlacements') || s.includes('adSlots') || s.includes('playerAds');
+  const swap = (s, w) => { if (typeof s !== 'string' || !has(s)) return s; const r = s.replace(KEY, '$1"no_$2$1"$3'); if (r !== s) add(Y.cut, w); return r; };
+  const NAMES = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'];
+  const deep = (o, w) => { if (!o || typeof o !== 'object') return o; const st = [o], seen = new Set(); let left = 60000, hit = false; while (st.length && left-- > 0) { const x = st.pop(); if (seen.has(x)) continue; seen.add(x); for (const k of NAMES) if (k in x) { try { delete x[k]; hit = true; } catch (e) { /* khoá */ } } for (const k of Object.keys(x)) { const v = x[k]; if (v && typeof v === 'object') st.push(v); } } if (hit) add(Y.cut, w); return o; };
+
+  const parse = JSON.parse;
+  wrap(JSON, 'parse', (f, th, a) => { a[0] = swap(a[0], 'parse'); return RA(f, th, a); });
+  wrap(JSON, 'stringify', (f, th, a) => {
+    const o = a[0];
+    try {
+      const c = o && typeof o === 'object' && o.context && o.context.client;
+      if (c) {
+        const P = c.clientName === 'MWEB' && o.playerRequest && o.playerRequest.playbackContext && o.playerRequest.playbackContext.contentPlaybackContext ? o.playerRequest
+          : c.clientName === 'WEB' && o.attestationRequest && o.playbackContext && o.playbackContext.contentPlaybackContext && !o.params ? o : null;
+        Y.c = c.clientName; if (P) { P.params = 'eAFgAQ'; Y.ask++; add(Y.how, 'ask'); }
+      }
+    } catch (e) { /* đối tượng lạ */ }
+    return RA(f, th, a);
+  });
+  const text = Response.prototype.text;
+  wrap(Response.prototype, 'text', (f, th, a) => RA(f, th, a).then(s => swap(s, 'text')));
+  Response.prototype.json = new Proxy(Response.prototype.json, { apply: (f, th) => RA(text, th, []).then(s => parse(swap(s, 'json'))) });
+  const API = /\/youtubei\/v1\/([\w/]+)/;
+  wrap(W, 'fetch', (f, th, a) => {
+    let u = ''; try { u = info(a).url; } catch (e) { /* lạ */ } const m = API.exec(u), p = RA(f, th, a);
+    if (m && !/log_event|guide|att\//.test(m[1])) add(Y.api, m[1]);
+    if (!(m && /^(player|get_watch|next|resolve_url|reel|browse)/.test(m[1])) && !/\/(watch|playlist)\?/.test(u)) return p;
+    return p.then(x => !x.ok || !x.body ? x : RA(text, x.clone(), []).then(s => { const n = swap(s, 'fetch'); if (n === s) return x; const y = new Response(n, { status: x.status, statusText: x.statusText, headers: x.headers }); Object.defineProperty(y, 'url', { value: x.url }); return y; }).catch(() => x));
+  });
+  const X = XMLHttpRequest.prototype, memo = new WeakMap();
+  for (const k of ['response', 'responseText']) { const d = Object.getOwnPropertyDescriptor(X, k); Object.defineProperty(X, k, { ...d, get() { const v = d.get.call(this); if (this.readyState !== 4 || !v) return v; if (typeof v === 'object') return this.responseType === 'json' ? deep(v, 'xhr') : v; const c = memo.get(this); if (c && c[0] === v) return c[1]; const r = swap(v, 'xhr'); memo.set(this, [v, r]); return r; } }); }
+  for (const k of ['ytInitialPlayerResponse', 'ytInitialData', 'ytplayer']) {
+    const d = Object.getOwnPropertyDescriptor(W, k); if (d && !d.configurable) continue; let cur = d && !d.get ? d.value : undefined;
+    Object.defineProperty(W, k, { configurable: true, enumerable: true, get: () => d && d.get ? d.get.call(W) : cur, set(v) { if (typeof v === 'object') deep(v, 'html'); if (d && d.set) d.set.call(W, v); cur = v; } });
+  }
+  frames();
+
+  /* lớp 3 */
+  const id = () => { const m = /[?&]v=([\w-]{11})/.exec(location.search) || /\/(?:shorts|embed|live)\/([\w-]{11})/.exec(location.pathname); return m && m[1]; };
+  let ad = null; const reloads = new Map();
+  const state = p => { try { if (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting')) return 'lớp'; if (p.getAdState && p.getAdState() === 1) return 'api'; if (p.getPresentingPlayerType && p.getPresentingPlayerType() === 2) return 'loại'; } catch (e) { /* trình phát chưa sẵn sàng */ } return ''; };
+  const SKIP = '.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-slot button,.ytp-ad-skip-button-container button,button[class*="skip-ad"],button[class*="ad-skip"]';
+  function cover(p, on) {
+    let c = p.querySelector('.lang-cover');
+    if (on && !c) { c = D.createElement('div'); c.className = 'lang-cover'; c.textContent = 'Lặng đang bỏ qua quảng cáo'; c.style.cssText = 'position:absolute;inset:0;z-index:9999;background:#000;color:#fff;font:500 16px/1.4 sans-serif;display:flex;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:16px'; p.appendChild(c); } else if (!on && c) c.remove();
+  }
+  setInterval(() => {
+    const p = D.querySelector('#movie_player,.html5-video-player'); if (!p) return;
+    const s = state(p), v = p.querySelector('video'), now = performance.now();
+    if (!s) {
+      if (ad) { cover(p, false); if (v) { v.muted = ad.muted; v.playbackRate = ad.rate; } Y.ms = Math.round(now - ad.t); add(Y.how, 'xong'); ad = null; }
+      return;
+    }
+    if (!ad) { ad = { t: now, muted: v ? v.muted : false, rate: v ? v.playbackRate : 1, tap: 0, id: id() }; Y.ad++; try { const r = p.getPlayerResponse && p.getPlayerResponse(); Y.left = r ? Object.keys(r).filter(k => /^ad|playerAds|ssap/i.test(k)).join(' ') + (r.playerConfig ? ' ' + Object.keys(r.playerConfig).filter(k => /ssap|^ad/i.test(k)).join(' ') : '') : '?'; } catch (e) { Y.left = '!'; } add(Y.how, 'thấy:' + s); }
+    cover(p, true);
+    const b = [...p.querySelectorAll(SKIP)].find(x => x.offsetWidth && x.offsetHeight);
+    if (b) { b.click(); if (now - ad.tap > 900) { ad.tap = now; const r = b.getBoundingClientRect(); setTimeout(() => { if (!ad || !b.isConnected) return; try { br.t((r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight); add(Y.how, 'chạm'); } catch (e) { /* bản app cũ */ } }, 250); } }
+    if (v) { v.muted = true; try { v.playbackRate = 16; } catch (e) { /* giới hạn tốc độ */ } if (isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - .2) { v.currentTime = v.duration - .05; if (!ad.seek) { ad.seek = 1; add(Y.how, 'tua'); } } if (v.paused) { const q = v.play(); if (q) q.catch(noop); } }
+    if (now - ad.t > 3500 && !ad.re && ad.id && (reloads.get(ad.id) || 0) < 2 && typeof p.loadVideoById === 'function') { ad.re = 1; reloads.set(ad.id, (reloads.get(ad.id) || 0) + 1); add(Y.how, 'nạp lại'); try { p.loadVideoById(ad.id); } catch (e) { /* bỏ qua */ } }
+  }, 150);
+}
 const alias = {
   set: 'set-constant', aopr: 'abort-on-property-read', aopw: 'abort-on-property-write', acs: 'abort-current-script', acis: 'abort-current-script', 'abort-current-inline-script': 'abort-current-script',
   aost: 'abort-on-stack-trace', nostif: 'prevent-settimeout', 'no-settimeout-if': 'prevent-settimeout', 'settimeout-defuser': 'prevent-settimeout', nosiif: 'prevent-setinterval', 'no-setinterval-if': 'prevent-setinterval',
   'setinterval-defuser': 'prevent-setinterval', norafif: 'prevent-requestanimationframe', 'no-requestanimationframe-if': 'prevent-requestanimationframe', 'nano-stb': 'adjust-settimeout', 'nano-settimeout-booster': 'adjust-settimeout',
   'nano-sib': 'adjust-setinterval', 'nano-setinterval-booster': 'adjust-setinterval', aeld: 'addeventlistener-defuser', 'prevent-addeventlistener': 'addeventlistener-defuser', 'noeval-if': 'prevent-eval-if', noeval: 'prevent-eval-if',
   nowoif: 'prevent-window-open', 'no-window-open-if': 'prevent-window-open', 'window.open-defuser': 'prevent-window-open', 'no-fetch-if': 'prevent-fetch', 'no-xhr-if': 'prevent-xhr', ra: 'remove-attr', rc: 'remove-class', rmnt: 'remove-node-text',
-  'cookie-remover': 'remove-cookie', bab: 'nofab', nobab: 'nofab', 'fuckadblock.js-3.2.0': 'nofab', 'window-close-if': 'close-window', 'refresh-defuser': 'prevent-refresh'
+  'cookie-remover': 'remove-cookie', bab: 'nofab', nobab: 'nofab', 'fuckadblock.js-3.2.0': 'nofab', 'window-close-if': 'close-window', 'refresh-defuser': 'prevent-refresh', 'trusted-rpfr': 'replace-fetch-response', rpfr: 'replace-fetch-response', 'popads.net': 'popads-dummy'
 };
 
 /* Bộ thay thế tối giản cho thư viện quảng cáo video của Google: báo lỗi quảng cáo để trình phát vào phim ngay */
@@ -215,22 +373,29 @@ function ima() {
 }
 /*HẾT IMA*/
 
-for (const s of cfg.s) { const n = s[0].toLowerCase().replace(/\.js$/, ''), f = F[alias[n] || n]; if (f) try { f(...s.slice(1)); } catch (e) { /* luật sai không được làm hỏng trang */ } }
+for (const s of cfg.s) { const m = s[0].toLowerCase().replace(/\.js$/, ''), n = alias[m] || m.replace(/^trusted-/, '').replace(/^jsonl-/, 'json-'), f = F[alias[n] || n]; if (f) try { f(...s.slice(1)); } catch (e) { /* luật sai không được làm hỏng trang */ } }
+
+/* Một tài liệu JSON, hoặc nhiều tài liệu mỗi dòng một cái; không đổi gì thì trả lại nguyên văn */
+function lines(s, P) {
+  const one = t => { const o = JSON.parse(t), a = JSON.stringify(o); P.forEach(p => p[1](o)); const b = JSON.stringify(o); return a === b ? t : b; };
+  try { return one(s); } catch (e) { if (!/\}\s*\n\s*\{/.test(s)) return s; return s.split('\n').map(t => { try { return t.trim() ? one(t) : t; } catch (x) { return t; } }).join('\n'); }
+}
 
 /* Các móc chung, chỉ cài khi có luật dùng đến */
 if (pruners.length) {
-  const clean = o => { for (const p of pruners) p(o); return o; };
-  wrap(JSON, 'parse', (f, th, a) => clean(RA(f, th, a)));
-  wrap(Response.prototype, 'json', (f, th, a) => RA(f, th, a).then(clean));
+  const clean = (o, raw) => { for (const p of pruners) p(o, raw); return o; };
+  wrap(JSON, 'parse', (f, th, a) => clean(RA(f, th, a), a[0]));
+  wrap(Response.prototype, 'json', (f, th, a) => RA(f, th, a).then(o => clean(o)));
 }
-if (fetchBlock.length || fetchPrune.length || textPrune.length) wrap(W, 'fetch', (f, th, a) => {
+if (fetchBlock.length || fetchPrune.length || textPrune.length || reqEdit.length) wrap(W, 'fetch', (f, th, a) => {
   let r; try { r = info(a); } catch (e) { return RA(f, th, a); }
   for (const [t, b] of fetchBlock) if (t(r)) { const x = new Response(b, { status: 200 }); try { Object.defineProperty(x, 'url', { value: r.url }); } catch (e) { /* khoá */ } return Promise.resolve(x); }
-  const P = fetchPrune.filter(x => x[0](r)), T = textPrune.filter(x => x[0](r)), p = RA(f, th, a);
+  if (typeof r.body === 'string') for (const [t, e] of reqEdit) if (t(r)) try { const o = JSON.parse(r.body); e(o); a[1] = { ...a[1], body: JSON.stringify(o) }; } catch (e2) { /* không phải JSON */ }
+  const P = fetchPrune.filter(x => x[0](r)), T = textPrune.filter(x => x[0](r) && x[3] !== 2), p = RA(f, th, a);
   if (!P.length && !T.length) return p;
   return p.then(x => x.clone().text().then(s => {
-    let n = s; if (P.length) { try { const o = JSON.parse(s); P.forEach(y => y[1](o)); n = JSON.stringify(o); } catch (e) { return x; } }
-    T.forEach(y => { n = n.replace(y[1], ''); });
+    let n = s; if (P.length) n = lines(s, P);
+    T.forEach(y => { n = n.replace(y[1], y[2] || ''); });
     if (n === s) return x; const y = new Response(n, { status: x.status, statusText: x.statusText, headers: x.headers }); Object.defineProperty(y, 'url', { value: x.url }); return y;
   }).catch(() => x));
 });
@@ -244,13 +409,13 @@ if (xhrBlock.length || xhrPrune.length || textPrune.length) {
       setTimeout(() => { def('readyState', 4); def('status', 200); def('statusText', 'OK'); def('responseURL', m.url); def('responseText', b); def('response', th.responseType === 'json' ? (b ? JSON.parse(b) : null) : b); ['readystatechange', 'load', 'loadend'].forEach(e => th.dispatchEvent(new ProgressEvent(e))); }, 1);
       return;
     }
-    const P = xhrPrune.filter(x => x[0](m)), T = textPrune.filter(x => x[0](m));
+    const P = xhrPrune.filter(x => x[0](m)), T = textPrune.filter(x => x[0](m) && x[3] !== 1);
     if (P.length || T.length) for (const k of ['response', 'responseText']) {
       const d = Object.getOwnPropertyDescriptor(X, k); let last, out;
       Object.defineProperty(th, k, { configurable: true, get() {
         const v = d.get.call(th); if (th.readyState !== 4 || v === last) return v === last && out !== undefined ? out : v; last = v; out = v;
         if (v && typeof v === 'object' && !(v instanceof ArrayBuffer) && !(v instanceof Blob)) P.forEach(x => x[1](v));
-        else if (typeof v === 'string') { if (P.length) try { const o = JSON.parse(v); P.forEach(x => x[1](o)); out = JSON.stringify(o); } catch (e) { /* không phải JSON */ } T.forEach(x => { out = out.replace(x[1], ''); }); }
+        else if (typeof v === 'string') { if (P.length) out = lines(v, P); T.forEach(x => { out = out.replace(x[1], x[2] || ''); }); }
         return out;
       } });
     }
@@ -344,11 +509,4 @@ if (tasks.length) {
 const seen = new WeakSet();
 const collapse = () => D.querySelectorAll('iframe[src]').forEach(f => { if (seen.has(f)) return; seen.add(f); const u = f.src; if (/^https?:/.test(u) && !u.startsWith(location.origin + '/') && br.f(u)) f.style.setProperty('display', 'none', 'important'); });
 ready(collapse); watch(() => { dress(); collapse(); });
-
-/* YouTube: nếu quảng cáo vẫn lọt vào trình phát thì tua hết và bấm bỏ qua */
-if (/(^|\.)youtube(-nocookie|kids)?\.com$/.test(location.hostname)) setInterval(() => {
-  const p = D.querySelector('.html5-video-player.ad-showing,.html5-video-player.ad-interrupting'); if (!p) return;
-  const b = p.querySelector('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-slot button'); if (b) b.click();
-  const v = p.querySelector('video'); if (v && isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - .3) { v.muted = true; v.currentTime = v.duration; if (!v.__lang) { v.__lang = 1; const back = setInterval(() => { if (!p.classList.contains('ad-showing')) { v.muted = false; v.__lang = 0; clearInterval(back); } }, 200); } }
-}, 250);
 })();

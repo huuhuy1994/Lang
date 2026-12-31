@@ -1,9 +1,11 @@
 ! Luật riêng của Lặng, bổ sung cho các danh sách tải về
-! Phiên bản: 2026123101
+! Phiên bản: 2026123103
 ! Mỗi lần sửa phải tăng số phiên bản (năm tháng ngày + số thứ tự), app chỉ nhận bản có số lớn hơn.
 ! Sửa chặn nhầm hoặc chặn thêm cho toàn máy:  !dns-allow tenmien.vn   và   !dns-block tenmien.vn
 ! Báo có bản app mới:  ! App: mã-phiên-bản tên-phiên-bản đường-dẫn-github
 ! --- YouTube bản web
+youtube.com,youtube-nocookie.com,youtubekids.com##+js(lang-youtube)
+youtube.com##+js(json-prune, endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.adPlacements endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.adSlots endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.playerAds)
 youtube.com,youtube-nocookie.com,youtubekids.com##+js(set-constant, ytInitialPlayerResponse.adPlacements, undefined)
 youtube.com,youtube-nocookie.com,youtubekids.com##+js(set-constant, ytInitialPlayerResponse.adSlots, undefined)
 youtube.com,youtube-nocookie.com,youtubekids.com##+js(set-constant, ytInitialPlayerResponse.playerAds, undefined)

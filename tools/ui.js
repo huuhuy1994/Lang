@@ -239,7 +239,7 @@ function setTab() {
   <h2>Dữ liệu</h2><div class="card"><div class="row"><span class="t"><b>Tổng đã chặn</b><small>Từ ${S ? new Date(S.since).toLocaleDateString('vi-VN') : ''}</small></span><span class="v">${num(S && S.allBlocked)}</span></div><button class="row" data-act="clear"><span class="t"><b style="color:var(--noise)">Xoá thống kê và nhật ký</b></span></button></div>
   <h2>Khi có trục trặc</h2><div class="card"><button class="row" data-act="diag"><span class="t"><b>Thông tin chẩn đoán</b><small>Sao chép để gửi khi app chạy sai</small></span>${GO}</button></div>
   <h2>Giới hạn cần biết</h2><div class="card pad" style="font-size:15px;color:var(--sub)">Ở các ứng dụng khác, Lặng chặn theo tên miền. Quảng cáo phát từ cùng máy chủ với nội dung, như trong ứng dụng YouTube hay bài được tài trợ trên Facebook, vẫn hiện. Muốn xem YouTube không quảng cáo, hãy mở bằng Duyệt web ở tab Chặn. Nhật ký chỉ nằm trong bộ nhớ máy và mất khi app đóng.</div>
-  <p class="hint">Phiên bản 2.1. Bộ lọc từ hostsVN, StevenBlack, AdGuard, ABPVN, HaGeZi và Phishing Army.</p>`);
+  <p class="hint">Phiên bản 2.2. Bộ lọc từ hostsVN, StevenBlack, AdGuard, ABPVN, HaGeZi, uBlock Origin và Phishing Army.</p>`);
 }
 async function loadSettings() { C = await ask('settings'); setTab(); }
 async function pingAll() {

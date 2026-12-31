@@ -6,7 +6,7 @@ public class EngineServer {
     interface H { String get(Map<String,String> q) throws Exception; }
     static HttpHandler h(H f) { return x -> { try { out(x, f.get(q(x))); } catch (Exception e) { e.printStackTrace(); x.close(); } }; }
     public static void main(String[] a) throws Exception {
-        AdEngine e = new AdEngine(); for (String f : new String[]{"ag_2_optimized","ag_11_optimized","ag_18_optimized","abpvn_ublock"}) e.load(new FileInputStream("/tmp/lists/" + f + ".txt")); e.load(new FileInputStream("app/src/main/assets/lang.txt")); e.load(new FileInputStream(a[0]));
+        AdEngine e = new AdEngine(); for (String f : new String[]{"ag_2_optimized","ag_11_optimized","ag_18_optimized","abpvn_ublock","ua_filters","ua_quick-fixes","ua_filters-mobile"}) e.load(new FileInputStream("/tmp/lists/" + f + ".txt")); e.load(new FileInputStream("app/src/main/assets/lang.txt")); e.load(new FileInputStream(a[0]));
         StringBuilder g = new StringBuilder("["); for (String s : e.generic()) AdEngine.quote(g.length() > 1 ? g.append(',') : g, s); g.append("]");
         String js = new String(Files.readAllBytes(Paths.get("app/src/main/assets/page.js")), "UTF-8").replace("__BR__", "zzbr").replace("__G__", g);
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", 8199), 0);

@@ -1,4 +1,4 @@
-# Lặng 2.1
+# Lặng 2.2
 
 Ứng dụng Android chặn quảng cáo và trình theo dõi, không cần root. Gồm hai phần:
 
@@ -7,7 +7,7 @@
 
 ## Build
 
-`./build.sh` tạo APK trên Ubuntu/Debian; các gói cần cài ghi ở đầu tệp. Tăng phiên bản: `CODE=4 NAME=2.2 ./build.sh`.
+`./build.sh` tạo APK trên Ubuntu/Debian; các gói cần cài ghi ở đầu tệp. Tăng phiên bản: `CODE=5 NAME=2.3 ./build.sh`.
 
 Giao diện sửa trong `tools/` (`index.src.html`, `ui.js`, `browser.src.html`, `browser.js`), `build.sh` ghép vào `assets/`.
 

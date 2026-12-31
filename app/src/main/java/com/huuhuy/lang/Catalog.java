@@ -29,6 +29,7 @@ final class Catalog {
     private static final String SB = "https://raw.githubusercontent.com/StevenBlack/hosts/master/";
     private static final String AG = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_";
 
+    private static final String UBO = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/";
     private static final String WEB = "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/platforms/extension/ublock/filters/";
 
     /** Các danh sách do mức chặn quản lý; danh sách gia đình và danh sách tự thêm không bị đụng tới. */
@@ -57,6 +58,7 @@ final class Catalog {
             new Source("webbase", "web", "Quảng cáo trong trang", "AdGuard Base và EasyList, gồm luật cho YouTube bản web", WEB + "2_optimized.txt", null, true),
             new Source("webmobile", "web", "Trang di động", "Khung quảng cáo dành riêng cho điện thoại", WEB + "11_optimized.txt", null, true),
             new Source("webvn", "web", "ABPVN cho trang Việt", "Báo, phim, truyện, bóng đá tiếng Việt", "https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_ublock.txt", null, true),
+            new Source("webubo", "web", "uBlock Origin", "Vá nhanh cho YouTube, Facebook và trang chống chặn quảng cáo", UBO + "filters.txt " + UBO + "quick-fixes.txt " + UBO + "filters-mobile.txt", null, true),
             new Source("webcookie", "web", "Thông báo cookie", "Ẩn bảng xin đồng ý cookie", WEB + "18_optimized.txt", null, true),
             new Source("webannoy", "web", "Khung làm phiền", "Mời tải ứng dụng, đăng ký nhận tin, hộp trò chuyện", WEB + "14_optimized.txt", null, false),
     };

@@ -334,6 +334,7 @@ final class Core implements Pipeline.Listener {
     }
 
     void updateAll() {
+        fetchOwn();
         for (Catalog.Source s : sources()) if (isOn(s)) queue(s);
     }
 
@@ -364,10 +365,11 @@ final class Core implements Pipeline.Listener {
                 String err = null;
                 try {
                     try {
-                        download(s, s.url);
+                        if (s.url.indexOf(' ') > 0) downloadAll(s);
+                        else download(s, s.url);
                     } catch (IOException e) {
                         String mirror = mirror(s.url);
-                        if (mirror == null) throw e;
+                        if (mirror == null || s.url.indexOf(' ') > 0) throw e;
                         download(s, mirror);
                     }
                 } catch (IOException e) {
@@ -402,6 +404,55 @@ final class Core implements Pipeline.Listener {
         if (!url.startsWith(p)) return null;
         String[] x = url.substring(p.length()).split("/", 4);
         return x.length < 4 ? null : "https://cdn.jsdelivr.net/gh/" + x[0] + "/" + x[1] + "@" + x[2] + "/" + x[3];
+    }
+
+    /** Bộ lọc gồm nhiều tệp: tải đủ cả rồi mới thay bản cũ. */
+    private void downloadAll(Catalog.Source s) throws IOException {
+        File all = new File(listDir, s.id + ".all"), part = new File(listDir, s.id + ".part");
+        int n = 0;
+        OutputStream out = new BufferedOutputStream(new FileOutputStream(all), 65536);
+        try {
+            for (String u : s.url.split(" ")) {
+                n += fetchRules(u, part);
+                InputStream in = new FileInputStream(part);
+                try {
+                    byte[] b = new byte[65536];
+                    int k;
+                    while ((k = in.read(b)) > 0) out.write(b, 0, k);
+                } finally {
+                    in.close();
+                }
+            }
+        } finally {
+            out.close();
+            part.delete();
+        }
+        if (!all.renameTo(webFile(s.id))) throw new IOException("rename");
+        try {
+            JSONObject m = meta(s.id).put("n", n).put("t", System.currentTimeMillis());
+            prefs.edit().putString("meta_" + s.id, m.toString()).apply();
+        } catch (JSONException e) {
+            throw new IOException(e.toString());
+        }
+    }
+
+    private static int fetchRules(String url, File to) throws IOException {
+        IOException first = null;
+        for (String u : new String[]{url, mirror(url)}) {
+            if (u == null) continue;
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(20000);
+            try {
+                if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+                return copyRules(new Limited(new BufferedInputStream(c.getInputStream(), 65536)), to);
+            } catch (IOException e) {
+                if (first == null) first = e;
+            } finally {
+                c.disconnect();
+            }
+        }
+        throw first;
     }
 
     private static final class ListException extends IOException {

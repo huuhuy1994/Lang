@@ -20,9 +20,12 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
@@ -455,6 +458,39 @@ public final class BrowserActivity extends Activity {
         @JavascriptInterface
         public boolean f(String url) {
             return !filter.off(tab.page) && filter.check(url, tab.page, AdEngine.FRAME) != null;
+        }
+
+        /** Ghi nhận kỹ thuật khi xem YouTube, chỉ gồm số đếm, để hiện trong phần chẩn đoán. */
+        @JavascriptInterface
+        public void d(String json) {
+            if (json != null && json.length() < 3000 && onYoutube()) WebFilter.youtube = json;
+        }
+
+        /** Nút Bỏ qua có thể chỉ nhận cú chạm thật: app chạm giúp đúng vị trí đó. Chỉ dùng cho YouTube. */
+        @JavascriptInterface
+        public void t(final double x, final double y) {
+            if (!(x > 0 && x < 1 && y > 0 && y < 1) || !onYoutube()) return;
+            main.post(new Runnable() {
+                @Override
+                public void run() {
+                    WebView w = tab.web;
+                    if (w == null || tab != cur || barSize != BAR) return;
+                    long now = SystemClock.uptimeMillis();
+                    float px = (float) (x * w.getWidth()), py = (float) (y * w.getHeight());
+                    MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, px, py, 0);
+                    MotionEvent up = MotionEvent.obtain(now, now + 40, MotionEvent.ACTION_UP, px, py, 0);
+                    down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                    up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                    w.dispatchTouchEvent(down);
+                    w.dispatchTouchEvent(up);
+                    down.recycle();
+                    up.recycle();
+                }
+            });
+        }
+
+        private boolean onYoutube() {
+            return AdEngine.site(AdEngine.host(tab.page)).equals("youtube.com");
         }
 
         @JavascriptInterface

@@ -12,7 +12,7 @@ public class CoreAppTest {
     s.createContext("/html", e->{ byte[] b="<html><body>khong phai danh sach</body></html>".getBytes(); e.sendResponseHeaders(200,b.length); e.getResponseBody().write(b); e.close(); }); s.start(); String base="http://127.0.0.1:"+s.getAddress().getPort();
     Core c=Core.get(new android.content.Context()); c.awaitRules();
     // tắt các danh sách cần mạng thật
-    for(String id:"abpvn adguard hagezi popup webbase webmobile webvn webcookie".split(" ")) c.prefs.edit().putBoolean("list_"+id,false).apply(); c.rebuild(); Thread.sleep(700);
+    for(String id:"abpvn adguard hagezi popup webbase webmobile webvn webubo webcookie".split(" ")) c.prefs.edit().putBoolean("list_"+id,false).apply(); c.rebuild(); Thread.sleep(700);
     t("danh sách nhúng "+c.rules.size(), c.rules.size()==17886+85360+4975); t("chặn quảng cáo Việt", c.rules.check("media1.admicro.vn").blocked() && !c.rules.check("vnexpress.net").blocked());
     t("đếm hiển thị", list(c,"hostsvn").getInt("n")==17886 && list(c,"hostsvn").getBoolean("ready"));
     c.prefs.edit().putString("custom","[{\"id\":\"c1\",\"name\":\"Thử\",\"url\":\""+base+"/l\"},{\"id\":\"c2\",\"name\":\"Hỏng\",\"url\":\""+base+"/html\"},{\"id\":\"c3\",\"name\":\"Mất\",\"url\":\"http://127.0.0.1:1/x\"}]").putBoolean("list_c2",false).putBoolean("list_c3",false).apply();
@@ -31,6 +31,8 @@ public class CoreAppTest {
     java.lang.reflect.Constructor<?> k=Catalog.Source.class.getDeclaredConstructors()[0]; java.lang.reflect.Method dl=Core.class.getDeclaredMethod("download",Catalog.Source.class,String.class); dl.setAccessible(true);
     Object src=k.newInstance("wt","web","W","",base+"/w",null,true); dl.invoke(c,src,base+"/w"); String saved=new String(java.nio.file.Files.readAllBytes(c.webFile("wt").toPath()),"UTF-8"); t("lưu bộ lọc trang", saved.contains("!#if env_chromium") && !saved.contains("ghi chú") && saved.contains("||w39.test^"));
     try { dl.invoke(c,k.newInstance("wh","web","W","",base+"/html",null,true),base+"/html"); t("từ chối trang html", false); } catch (java.lang.reflect.InvocationTargetException e) { t("từ chối trang html", e.getCause().getMessage().contains("không phải bộ lọc") && !c.webFile("wh").exists()); }
+    java.lang.reflect.Method da=Core.class.getDeclaredMethod("downloadAll",Catalog.Source.class); da.setAccessible(true); da.invoke(c,k.newInstance("wm","web","W","",base+"/w "+base+"/w",null,true)); String two=new String(java.nio.file.Files.readAllBytes(c.webFile("wm").toPath()),"UTF-8"); t("ghép nhiều tệp", two.split("w39.test").length==3 && !new File(d,"lists/wm.part").exists());
+    try { da.invoke(c,k.newInstance("wm","web","W","",base+"/w "+base+"/khong",null,true)); t("thiếu một tệp", false); } catch (java.lang.reflect.InvocationTargetException e) { t("thiếu một tệp thì giữ bản cũ", new String(java.nio.file.Files.readAllBytes(c.webFile("wm").toPath()),"UTF-8").equals(two)); }
     // ---- DNS riêng tư và đường vòng
     t("có DNS riêng tư thì không bịt đường vòng", !c.bypassOn() && !c.rules.check("dns.google").blocked()); Compat.pd=null; c.rebuild(); Thread.sleep(500); t("bịt đường vòng", c.rules.check("dns.google").code==Rules.BYPASS && c.rules.check("mask.icloud.com").code==Rules.BYPASS); Compat.pd="abc.dns.nextdns.io";
     // ---- mức chặn: dựng sẵn tệp giả để không cần mạng
