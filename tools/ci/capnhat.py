@@ -60,3 +60,5 @@ if not ok:
     for l in sh("logcat -d | grep -iE 'PackageInstaller|AutoUpdate|"+PKG+"|JobScheduler' | tail -40").splitlines(): print("LOG",l[:220])
     say(sh("dumpsys activity activities | grep -m2 -E 'topResumed|ResumedActivity'")); subprocess.run("adb exec-out screencap -p > /tmp/out/hong.png",shell=True)
 sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(2); say("mở:", mo(), "| system_server:", sh("pidof system_server").strip()); time.sleep(12); say("mở lại:", "có" if sh(f"pidof {PKG}").strip() else "KHÔNG", "| văng:", "có" if "FATAL" in sh("logcat -d -b crash") else "không"); subprocess.run("adb exec-out screencap -p > /tmp/out/sau.png",shell=True)
+
+for l in sh("logcat -d -b crash | grep -E 'FATAL|Process:|Exception|Error|^.*  at ' | head -40").splitlines(): print("KQ chi tiết văng", l[:230], flush=True)
