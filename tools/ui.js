@@ -429,7 +429,7 @@ const dock = (() => {
     base.style.clipPath = `path(evenodd,"M-20 -20H${W + 20}V${H + 20}H-20Z${path}")`;
   }
   function frame(now) {
-    raf = 0; if (last) gauge(now - last);
+    raf = 0;
     const dt = last ? Math.min(.034, Math.max(.001, (now - last) / 1000)) : .008; last = now;
     if (!touch && Math.abs(x.v - x.t) < .12) grow(false);
     all.forEach(a => step(a, dt));
@@ -437,28 +437,7 @@ const dock = (() => {
     if (all.every(a => Math.abs(a.v - a.t) < .001 && Math.abs(a.s) < .02) && Math.abs(sq) < .002) { all.forEach(a => { a.v = a.t; a.s = 0; }); sq = 0; last = 0; draw(); } else { draw(); kick(); }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  /* Bản đồ dịch điểm ảnh ở mép: kênh đỏ dịch ngang, kênh lục dịch dọc.
-     Chỉ bật từ WebView 120, bản cũ xử lý bộ lọc này quá chậm. Máy nào đo thấy chậm thì tắt, còn lại lớp mờ thường. */
-  const SLOW = 'dock-slow', engine = +(/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0;
-  let slow = 0, seen = 0;
-  const saved = () => { try { return localStorage.getItem(SLOW) === '1'; } catch { return false; } };
-  function gauge(ms) {
-    if (!el.classList.contains('bend')) return;
-    seen++; if (ms > 26) slow++;
-    if (seen >= 40) { if (slow > 24) { el.classList.remove('bend'); try { localStorage.setItem(SLOW, '1'); } catch {} } seen = slow = 0; }
-  }
-  function lens() {
-    if (engine < 120 || saved() || !CSS.supports('backdrop-filter', 'url(#a)')) return;
-    const w = Math.round(W), h = Math.round(H), c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, R = h / 2, deep = Math.min(18, R);
-    for (let j = 0, i = 0; j < h; j++) for (let q = 0; q < w; q++, i += 4) {
-      const qx = Math.max(R - q - .5, q + .5 - (w - R), 0), side = q < w / 2 ? -1 : 1, dy = j + .5 - R, len = Math.hypot(qx, dy) || 1, f = Math.max(0, 1 - (R - len) / deep), b = len > R ? 1 : 1 - Math.sqrt(Math.max(0, 1 - f * f));
-      d[i] = 128 - side * qx / len * b * 127; d[i + 1] = 128 - dy / len * b * 127; d[i + 2] = 128; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    const m = $('bendmap'); m.setAttribute('width', w); m.setAttribute('height', h); m.setAttribute('href', c.toDataURL()); el.classList.add('bend');
-  }
-  function size() { const w = el.offsetWidth, h = el.offsetHeight; if (!w || (w === W && h === H)) return; W = w; H = h; lens(); draw(); }
+  function size() { const w = el.offsetWidth, h = el.offsetHeight; if (!w || (w === W && h === H)) return; W = w; H = h; draw(); }
   const at = e => Math.max(0, Math.min(N - 1, (e.clientX - el.getBoundingClientRect().left - EDGE) / cell() - .5));
   el.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button) return;
