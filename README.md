@@ -9,7 +9,9 @@
 
 `./build.sh` tạo APK trên Ubuntu/Debian; các gói cần cài ghi ở đầu tệp. Đặt phiên bản: `CODE=101 NAME=3.0.1 ./build.sh`.
 
-Giao diện sửa trong `tools/` (`index.src.html`, `ui.js`, `browser.src.html`, `browser.js`), `build.sh` ghép vào `assets/`.
+Giao diện sửa trong `tools/` (`index.src.html`, `ui.js`, `browser.src.html`, `browser.js`), `build.sh` ghép vào `assets/`. Kính lỏng dùng chung cho cả hai trang: `kinh.css` là màu, viền, khối; `kinh.js` vẽ nền có dải sáng và bẻ cong nền ở mép từng tấm kính. Máy vẽ không kịp thì tự chuyển sang kính nhẹ.
+
+**Tự đổi khi chậm** (Cài đặt, Máy chủ DNS, mặc định tắt): đo lại mỗi 10 phút, chỉ đổi giữa Cloudflare, Google, Quad9, AdGuard khi máy đang dùng mất kết nối hoặc chậm hơn 150 ms và có máy nhanh hơn hẳn. Cấu hình NextDNS và máy chủ tự nhập không bao giờ bị đổi.
 
 ## Build, phát hành và tự cập nhật
 

@@ -138,6 +138,55 @@ final class Core implements Pipeline.Listener {
         if (p != null) p.setUpstream(u);
     }
 
+    private volatile long dnsCheckAt;
+
+    /** Tự đổi khi chậm: cứ mười phút đo một lần khi máy đang dùng mạng, mất kết nối thì thử lại sau một phút. */
+    void maybeFasterDns() {
+        if (!flag("dnsauto", false)) return;
+        final Upstream u = upstream;
+        final String kind = prefs.getString("dns", "cloudflare");
+        if (u == null || !java.util.Arrays.asList(Upstream.SWAP).contains(kind)) return;
+        long now = System.currentTimeMillis();
+        if (now < dnsCheckAt - (u.error() != null ? 540000 : 0)) return;
+        dnsCheckAt = now + 600000;
+        net.execute(new Runnable() {
+            @Override
+            public void run() {
+                long mine = time(u);
+                if (mine > 0 && mine <= 150) return;
+                long[] t = new long[Upstream.SWAP.length];
+                for (int i = 0; i < t.length; i++) t[i] = Upstream.SWAP[i].equals(kind) ? -1 : time(Upstream.SWAP[i]);
+                int k = Upstream.better(mine, t);
+                // Trong lúc đo, người dùng có thể đã tự chọn máy khác
+                if (k < 0 || upstream != u || !flag("dnsauto", false)) return;
+                Log.i(Compat.TAG, "dns " + kind + " " + mine + " ms -> " + Upstream.SWAP[k] + " " + t[k] + " ms");
+                prefs.edit().putString("dns", Upstream.SWAP[k]).putLong("dnsSwapAt", System.currentTimeMillis()).apply();
+                applyUpstream();
+            }
+        });
+    }
+
+    private static long time(Upstream u) {
+        try {
+            return u.measure();
+        } catch (IOException e) {
+            return -1;
+        }
+    }
+
+    private static long time(String kind) {
+        try {
+            Upstream u = Upstream.create(kind, null);
+            try {
+                return time(u);
+            } finally {
+                u.reset();
+            }
+        } catch (IOException e) {
+            return -1;
+        }
+    }
+
     // ---------- bộ lọc
 
     List<Catalog.Source> sources() {
@@ -840,6 +889,7 @@ final class Core implements Pipeline.Listener {
     public void onQuery(String name, int type, Rules.Verdict v, String app, int millis, boolean failed) {
         stats.add(name, type, v, app, millis, failed);
         maybeUpdate();
+        maybeFasterDns();
         timeCheck();
         LangVpnService s = LangVpnService.current;
         if (s == null) return;

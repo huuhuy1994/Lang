@@ -84,20 +84,46 @@ button.row:active{background:var(--press)}
 .note.on{transform:none;opacity:1}
 .note span{flex:1;min-width:0;padding:6px 0;overflow-wrap:anywhere}
 .note button{color:var(--bg);font-weight:600;padding:0 14px;min-height:42px;text-decoration:underline;text-underline-offset:3px}
+/*KINHCSS*/
+.bar{height:calc(76px + var(--bot));padding:6px 12px calc(8px + var(--bot));gap:10px;background:var(--scene,none) 0 100%/100vw 100vh no-repeat,var(--bg)}
+.bar .wrap{flex:1;min-width:0;height:62px;border-radius:31px;padding:6px;display:flex;align-items:center;gap:2px}
+.bar .wrap>button{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex:none}
+.bar .addr{height:50px;border-radius:25px;background:var(--lens);box-shadow:var(--lsh);-webkit-backdrop-filter:none;backdrop-filter:none}
+.bar .addr .shield,.bar .addr .host,.bar .addr .re{height:50px}
+.bar>button{width:62px;height:62px;border-radius:50%}
+.bar .count{font-size:13px;font-weight:600;letter-spacing:0}
+.note{bottom:calc(var(--bot) + 82px)}
+.home{padding-bottom:calc(var(--bot) + 96px)}
+.edit{padding-bottom:88px}
+.edit form{background:none;padding:8px 12px;gap:10px}
+.edit input{height:60px;border-radius:30px;color:var(--ink);padding:0 22px;box-shadow:var(--gsh),inset 0 0 0 1.5px var(--calm)}
+.edit form button{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);background:var(--sheen),linear-gradient(var(--g1),var(--g2));box-shadow:var(--gsh),var(--out)}
+.oi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--calm-soft);color:var(--calm)}
+.row>svg.go{width:18px;height:18px;color:var(--sub);opacity:.8}
+.sheet .row{border-radius:0;padding:10px 15px;min-height:62px}
+.sheet .card+.card{margin-top:10px}
+.sheet .row+.row::before{left:15px;right:15px}.sheet .row.ic+.row.ic::before{left:69px}
+.icons{padding:0 2px 4px}.icons b{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--field);box-shadow:var(--gsh);color:var(--calm)}.icons button{font-weight:500;padding:2px}
+.icons svg{width:23px;height:23px}
+.big{padding:4px 8px 0}.big b{font-weight:300;color:var(--calm);letter-spacing:-.045em}
+.sheet .btn{margin:0;width:auto}
+.sheet .row.ic .t b,.sheet .row.ic .t small{white-space:normal}
+.sheet .row.ic button.t b{white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="home" id="home" hidden></div>
 <div class="note" id="note" role="status"></div>
 <div class="bar" id="bar">
-  <button data-act="menu" aria-label="Trình đơn"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-  <div class="addr"><button class="shield" id="shield" data-act="shield"><svg viewBox="0 0 24 24"><path d="M12 3.200 5 5.800v5.700c0 4.300 2.900 7.700 7 9.300 4.100-1.600 7-5 7-9.300V5.800z"/><path d="M8.500 12h7"/></svg><span id="n"></span></button><button class="host" id="host" data-act="edit"></button><button class="re" id="re" data-act="reload" aria-label="Tải lại"></button><i class="prog" id="prog"></i></div>
+  <div class="wrap glass"><button data-act="menu" aria-label="Trình đơn"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  <div class="addr"><button class="shield" id="shield" data-act="shield"><svg viewBox="0 0 24 24"><path d="M12 3.200 5 5.800v5.700c0 4.300 2.900 7.700 7 9.300 4.100-1.600 7-5 7-9.300V5.800z"/><path d="M8.500 12h7"/></svg><span id="n"></span></button><button class="host" id="host" data-act="edit"></button><button class="re" id="re" data-act="reload" aria-label="Tải lại"></button><i class="prog" id="prog"></i></div></div>
   <button data-act="tabs" aria-label="Các tab"><span class="count" id="tc">1</span></button>
 </div>
-<div class="edit" id="edit" hidden><div class="list" id="sug"></div><form id="form"><input id="url" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tìm hoặc nhập địa chỉ" aria-label="Tìm hoặc nhập địa chỉ"><button type="button" data-act="endedit">Thôi</button></form></div>
+<div class="edit" id="edit" hidden><div class="list" id="sug"></div><form id="form"><input id="url" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tìm hoặc nhập địa chỉ" aria-label="Tìm hoặc nhập địa chỉ"><button type="button" data-act="endedit" aria-label="Thôi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form></div>
 <div class="scrim" id="scrim" data-act="closesheet"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <script nonce="lang">
+/*KINHJS*/
 /*APPJS*/
 </script>
 </body>

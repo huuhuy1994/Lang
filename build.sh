@@ -10,10 +10,10 @@ KEY=${KEY:-signing/lang.p12}; PASS=${PASS:-$(cat signing/password.txt)}
 B=build; M=app/src/main
 rm -rf $B; mkdir -p $B/stub $B/cls $B/gen $M/assets
 python3 - <<'P'
-h=open('tools/index.src.html').read(); j=open('tools/ui.js').read()
-open('app/src/main/assets/index.html','w').write(h.replace('/*APPJS*/',j))
-h=open('tools/browser.src.html').read(); j=open('tools/browser.js').read()
-open('app/src/main/assets/browser.html','w').write(h.replace('/*APPJS*/',j))
+css=open('tools/kinh.css').read(); js=open('tools/kinh.js').read()
+for name,page in (('index','ui'),('browser','browser')):
+    h=open(f'tools/{name}.src.html').read(); j=open(f'tools/{page}.js').read()
+    open(f'app/src/main/assets/{name}.html','w').write(h.replace('/*KINHCSS*/',css).replace('/*KINHJS*/',js).replace('/*APPJS*/',j))
 P
 J="javac -nowarn -encoding UTF-8 -source 8 -target 8 -Xlint:-options"
 $J -bootclasspath $SDK -d $B/stub $(find stubs -name '*.java')

@@ -139,6 +139,9 @@ final class Stats {
         return t == Dns.A ? "A" : t == Dns.AAAA ? "AAAA" : t == Dns.HTTPS ? "HTTPS" : "#" + t;
     }
 
+    /** Thời gian trả lời trung bình của máy chủ DNS, nghiêng về các lượt gần đây. */
+    private float speed;
+
     synchronized void add(String name, int type, Rules.Verdict v, String app, int millis, boolean failed) {
         roll();
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
@@ -151,6 +154,7 @@ final class Stats {
             top.put(name, c == null ? 1 : c + 1);
             if (top.size() > 1500) prune();
         }
+        if (!failed && !v.blocked() && millis > 0) speed = speed == 0 ? millis : speed * .92f + millis * .08f;
         long now = System.currentTimeMillis();
         version++;
         dirty = true;
@@ -227,6 +231,7 @@ final class Stats {
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         o.put("ht", t).put("hb", b).put("top", k).put("week", w);
+        o.put("ms", Math.round(speed));
         o.put("allTotal", allTotal).put("allBlocked", allBlocked).put("since", since).put("logv", version);
     }
 

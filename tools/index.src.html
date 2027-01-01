@@ -260,33 +260,34 @@ h2.hour span+span{font-weight:400}
 .dock .lit>*{color:inherit}
 .dock button:focus-visible{outline-offset:-6px;border-radius:26px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:2s!important}}
+/*KINHCSS*/
 </style>
 </head>
 <body>
 <div class="topfade"></div>
 
 <section class="view on" id="home">
-  <h1>Lặng</h1>
+  <header class="head"><h1>Lặng</h1><button class="hbtn" data-act="browser" aria-label="Duyệt web không quảng cáo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5.200 5 11.800 0 17M12 3.500c-5 5.200-5 11.800 0 17"/></svg></button></header>
   <div id="notices"></div>
   <div class="hero">
-    <button class="dial" id="dial" data-act="toggle"><canvas id="ring"></canvas><span class="in"><span class="count" id="count">0</span><small id="countlabel"></small></span></button>
+    <button class="dial" id="dial" data-act="toggle"><span class="dialglass"></span><canvas id="ring"></canvas><span class="in"><span class="count" id="count">0</span><small id="countlabel"></small></span></button>
     <div class="status" id="status" role="status"></div><p id="substatus"></p>
     <div class="acts" id="acts"></div>
   </div>
-  <div class="bento" id="webcard"></div>
+  <div id="webcard"></div>
   <div class="card pad" id="chart"></div>
   <div id="topbox"></div>
 </section>
 
 <section class="view" id="log">
-  <h1>Nhật ký</h1>
+  <header class="head"><h1>Nhật ký</h1><button class="hbtn" data-act="clear" aria-label="Xoá thống kê và nhật ký"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5"/></svg></button></header>
   <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Tìm tên miền hoặc ứng dụng" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <div id="logseg"></div>
   <div id="loglist"></div>
 </section>
 
-<section class="view" id="filters"><header class="head"><h1>Bộ lọc</h1><div id="filtercap"></div></header><div id="filterbody"></div></section>
-<section class="view" id="settings"><h1>Cài đặt</h1><div id="setbody"></div></section>
+<section class="view" id="filters"><header class="head"><div class="t"><h1>Bộ lọc</h1><p id="filtersub"></p></div><div id="filtercap"></div></header><div id="filterbody"></div></section>
+<section class="view" id="settings"><header class="head"><h1>Cài đặt</h1></header><div id="setbody"></div></section>
 
 <button class="orb" id="orb" data-act="toggle"><svg viewBox="0 0 24 24"><path d="M12 4v8"/><path d="M7.200 7.200a6.800 6.800 0 1 0 9.600 0"/></svg></button>
 <nav class="dock" id="dock" aria-label="Các mục chính"><div class="glass"></div><div class="drop" id="drop"></div>
@@ -310,12 +311,13 @@ h2.hour span+span{font-weight:400}
   </div>
 </nav>
 
-<div class="page" id="page"><div class="bar"><button data-act="back" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b id="pagetitle"></b></div><div id="pagebody"></div></div>
+<div class="page" id="page"><div class="bar"><button data-act="back" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b id="pagetitle"></b></div><div id="pagebody"></div><div class="pbar" id="pbar" hidden></div></div>
 <div class="scrim" id="scrim" data-act="closesheet"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="pin" id="pin" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast" role="status"></div>
 <script nonce="lang">
+/*KINHJS*/
 /*APPJS*/
 </script>
 </body>

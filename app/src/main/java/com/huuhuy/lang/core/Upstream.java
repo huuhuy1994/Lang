@@ -113,6 +113,20 @@ public final class Upstream implements Transport {
         return lastError;
     }
 
+    /** Những máy chủ có thể thay cho nhau mà không mất thiết lập riêng. */
+    public static final String[] SWAP = {"cloudflare", "google", "quad9", "adguard"};
+
+    /**
+     * Chọn máy chủ thay thế. Thời gian tính bằng ms, số âm là không nối được.
+     * Chỉ đổi khi máy đang dùng đã hỏng, hoặc chậm hơn 150 ms và có máy nhanh hơn hẳn, để không đổi qua đổi lại.
+     */
+    public static int better(long current, long[] others) {
+        int best = -1;
+        for (int i = 0; i < others.length; i++) if (others[i] > 0 && (best < 0 || others[i] < others[best])) best = i;
+        if (best < 0 || current < 0) return best;
+        return current > 150 && others[best] * 10 < current * 6 ? best : -1;
+    }
+
     /** Đo thời gian trả lời (ms), lấy giá trị giữa của ba lần sau khi đã mở kết nối. */
     public long measure() throws IOException {
         String[] names = {"vnexpress.net", "google.com", "zalo.me", "shopee.vn"};
