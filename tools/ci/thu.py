@@ -7,7 +7,7 @@ try:
     L=["Chặn","Nhật ký","Bộ lọc","Cài đặt"]
     for mode,tag in (("yes","toi"),("no","sang")):
         sh(f"cmd uimode night {mode}"); time.sleep(1); sh(f"am force-stop {PKG}"); sh("logcat -b crash -c")
-        sh(f"am start -n {PKG}/.MainActivity"); time.sleep(9 if tag=="toi" else 6); crash("mở "+tag); shot(f"{tag}_1_chan")
+        sh(f"am start -n {PKG}/.MainActivity"); time.sleep(18 if tag=="toi" else 9); crash("mở "+tag); shot(f"{tag}_1_chan")
         w,h=size(); ns=nodes(); pts=[]
         for l in L:
             c=[n for n in ns if (n.get("text")==l or n.get("content-desc")==l) and box(n)[1]>h*.8]; 

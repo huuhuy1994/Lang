@@ -26,20 +26,6 @@ jobs:
           keytool -genkeypair -keystore signing/lang.p12 -storetype PKCS12 -storepass thutam123 -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=thu"
           ./build.sh 2>&1 | tee /tmp/out/build.log | tail -20
           cp build/Lang-*.apk /tmp/out/app.apk; echo OK > /tmp/out/test.ok
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - name: Thu vien cong khai de kiem tra kieu (khong lien quan ma nguon)
-        continue-on-error: true
-        run: |
-          mkdir -p /tmp/cp && cd /tmp/cp && SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
-          yes | $SDK/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
-          printf 'pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}\ndependencyResolutionManagement{repositories{google();mavenCentral()}}\n' > settings.gradle
-          printf 'plugins{id("com.android.library") version "8.3.2"}\nandroid{namespace="a.b";compileSdk 34;defaultConfig{minSdk 26}}\ndependencies{implementation("androidx.core:core-ktx:1.13.1");implementation("androidx.appcompat:appcompat:1.7.0");implementation("com.google.android.material:material:1.12.0");implementation("androidx.work:work-runtime-ktx:2.9.1");implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1");implementation("androidx.biometric:biometric:1.1.0")}\ntasks.register("lay",Copy){from(configurations.detachedConfiguration(*configurations.implementation.dependencies.toArray()));into("/tmp/out/cp")}\n' > build.gradle
-          printf 'android.useAndroidX=true\n' > gradle.properties
-          gradle lay --stacktrace 2>&1 | tail -20
-          cp $SDK/platforms/android-34/android.jar /tmp/out/cp/; cp $SDK/build-tools/34.0.0/aapt2 /tmp/out/cp/ ; ls -la /tmp/out/cp | tail -5
       - name: Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

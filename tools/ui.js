@@ -428,16 +428,26 @@ const dock = (() => {
     base.style.clipPath = `path(evenodd,"M-20 -20H${W + 20}V${H + 20}H-20Z${path}")`;
   }
   function frame(now) {
-    raf = 0; const dt = last ? Math.min(.034, Math.max(.001, (now - last) / 1000)) : .008; last = now;
+    raf = 0; if (last) gauge(now - last);
+    const dt = last ? Math.min(.034, Math.max(.001, (now - last) / 1000)) : .008; last = now;
     if (!touch && Math.abs(x.v - x.t) < .12) grow(false);
     all.forEach(a => step(a, dt));
     sq += (Math.max(-.34, Math.min(.18, x.s * .055)) - sq) * (1 - Math.exp(-dt * 22));
     if (!touch && all.every(a => Math.abs(a.v - a.t) < .001 && Math.abs(a.s) < .02) && Math.abs(sq) < .002) { all.forEach(a => { a.v = a.t; a.s = 0; }); sq = 0; last = 0; draw(); } else { draw(); kick(); }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  /* Bản đồ dịch điểm ảnh ở mép: kênh đỏ dịch ngang, kênh lục dịch dọc. Trình duyệt không hỗ trợ thì chỉ làm mờ. */
+  /* Bản đồ dịch điểm ảnh ở mép: kênh đỏ dịch ngang, kênh lục dịch dọc.
+     Chỉ bật từ WebView 120, bản cũ xử lý bộ lọc này quá chậm. Máy nào đo thấy chậm thì tắt, còn lại lớp mờ thường. */
+  const SLOW = 'dock-slow', engine = +(/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0;
+  let slow = 0, seen = 0;
+  const saved = () => { try { return localStorage.getItem(SLOW) === '1'; } catch { return false; } };
+  function gauge(ms) {
+    if (!el.classList.contains('bend')) return;
+    seen++; if (ms > 26) slow++;
+    if (seen >= 40) { if (slow > 24) { el.classList.remove('bend'); try { localStorage.setItem(SLOW, '1'); } catch {} } seen = slow = 0; }
+  }
   function lens() {
-    if (!CSS.supports('backdrop-filter', 'url(#a)')) return;
+    if (engine < 120 || saved() || !CSS.supports('backdrop-filter', 'url(#a)')) return;
     const w = Math.round(W), h = Math.round(H), c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, R = h / 2, deep = Math.min(18, R);
     for (let j = 0, i = 0; j < h; j++) for (let q = 0; q < w; q++, i += 4) {
