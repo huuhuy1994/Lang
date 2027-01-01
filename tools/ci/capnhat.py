@@ -31,7 +31,10 @@ for i in range(8):
     time.sleep(4)
 say("quyền cài:", g[-60:])
 if VPN: sh(f"appops set {PKG} ACTIVATE_VPN allow")
-sh("logcat -c"); sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(20)
+def mo():
+    a=(sh(f"cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {PKG}").strip().splitlines() or [""])[-1]
+    return sh(f"am start -n {a}").strip().replace("\n"," ")[-160:] if "/" in a else sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")[-100:]
+say("nhịp hệ thống:", sh("pidof system_server").strip()); sh("logcat -G 16M"); sh("logcat -c"); say("mở:", mo()); time.sleep(20)
 if VPN:
     W0,H0=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1]); d=int(re.findall(r"(\d+)",sh("wm density"))[-1])/160
     sh(f"input tap {int(W0-47*d)} {int(H0-(float(os.environ.get('NAV','24'))+10+31)*d)}"); time.sleep(10); say("VPN trước khi cập nhật:", "BẬT" if "UP" in sh("ip addr show tun0") else "TẮT")
@@ -46,6 +49,7 @@ for i in range(24):
 say("TỰ LÊN BẢN MỚI:", "ĐẠT" if ok else "CHƯA", ver(), prefs()); say("lượt tải:", hits)
 if VPN: time.sleep(12); say("VPN sau khi cập nhật:", "BẬT LẠI" if "UP" in sh("ip addr show tun0") else "TẮT")
 if not ok:
+    for l in sh("logcat -d -b all | grep -E 'FATAL EXCEPTION|IN SYSTEM PROCESS|Watchdog|lowmemorykiller|DEBUG   :|ActivityManager: Process system|Fatal signal' | tail -45").splitlines(): print("SYS",l[:230])
     for l in sh("logcat -d | grep -iE 'PackageInstaller|AutoUpdate|"+PKG+"|JobScheduler' | tail -40").splitlines(): print("LOG",l[:220])
     say(sh("dumpsys activity activities | grep -m2 -E 'topResumed|ResumedActivity'")); subprocess.run("adb exec-out screencap -p > /tmp/out/hong.png",shell=True)
-sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(2); sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(12); say("mở lại:", "có" if sh(f"pidof {PKG}").strip() else "KHÔNG", "| văng:", "có" if "FATAL" in sh("logcat -d -b crash") else "không"); subprocess.run("adb exec-out screencap -p > /tmp/out/sau.png",shell=True)
+sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(2); say("mở:", mo(), "| system_server:", sh("pidof system_server").strip()); time.sleep(12); say("mở lại:", "có" if sh(f"pidof {PKG}").strip() else "KHÔNG", "| văng:", "có" if "FATAL" in sh("logcat -d -b crash") else "không"); subprocess.run("adb exec-out screencap -p > /tmp/out/sau.png",shell=True)
