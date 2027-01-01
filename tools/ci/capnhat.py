@@ -16,8 +16,20 @@ threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",8000),H).serv
 ver=lambda: (re.search(r"versionCode=(\d+)",sh(f"dumpsys package {PKG}")) or [0,0])[1]
 prefs=lambda: re.sub(r"\s+"," ",sh(f"su 0 cat /data/data/{PKG}/shared_prefs/auto_update.xml"))[55:420]
 say("Android", sh("getprop ro.build.version.release").strip(), "API", sh("getprop ro.build.version.sdk").strip())
-say(adb("install","-g",A,t=300).strip()[-60:]); say("bản đang cài", ver())
-sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow"); 
+for i in range(60):  # chờ máy khởi động hẳn rồi yên 25 giây
+    if sh("getprop sys.boot_completed",t=20).strip()=="1" and "package:" in sh("pm list packages android",t=20): break
+    time.sleep(5)
+time.sleep(25)
+for i in range(8):
+    say(adb("install","-g",A,t=300).strip()[-60:])
+    if ver()==str(NEW-1): break
+    time.sleep(15)
+say("bản đang cài", ver())
+for i in range(8):
+    sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow"); g=sh(f"appops get {PKG} REQUEST_INSTALL_PACKAGES").strip()
+    if "allow" in g: break
+    time.sleep(4)
+say("quyền cài:", g[-60:])
 if VPN: sh(f"appops set {PKG} ACTIVATE_VPN allow")
 sh("logcat -c"); sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(20)
 if VPN:
