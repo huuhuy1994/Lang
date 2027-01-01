@@ -3,8 +3,8 @@ const KINH = (() => {
   const NS = 'http://www.w3.org/2000/svg', root = document.documentElement;
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.style.cssText = 'position:absolute;width:0;height:0'; svg.setAttribute('aria-hidden', 'true');
   const SEL = '.card,.bento,.stats,.search,.seg,.chip,.cap,.sheet,.glass,.bar>button,.hbtn,.keys button:not(.p),.addr,.grid,.pbar,.edit input,.dialglass,.orbs b';
-  let light = false, maps = new Map(), made = new Map(), seq = 0;
-  try { light = localStorage.getItem('kinhnhe') === '1'; } catch {}
+  let light = false, tripped = 0, maps = new Map(), made = new Map(), seq = 0;
+  try { tripped = +localStorage.getItem('kinhcham') || 0; light = tripped >= 3; } catch {}
   const can = !light && CSS.supports('backdrop-filter', 'url(#a) blur(1px)');
 
   /* Nền: màu trời và ba dải sáng uốn lượn, dựng một lần thành ảnh */
@@ -37,12 +37,16 @@ const KINH = (() => {
     g.putImageData(im, 0, 0); u = cv.toDataURL(); if (maps.size > 60) maps.delete(maps.keys().next().value); maps.set(key, u); return u;
   }
   function filter(w, h, r, e0) {
-    const key = [w, h, r, e0 && e0.closest('.dock') ? 1 : 0].join(); let f = made.get(key); if (f) return f.id;
+    const key = [w, h, r, e0 && e0.closest('.dock') ? 1 : e0 && e0.matches('.dialglass') ? 2 : 0].join(); let f = made.get(key); if (f) return f.id;
     const m = Math.min(w, h), big = m > 90, dk = e0 && e0.closest('.dock'), band = big ? Math.min(30, m * .28) : m * .46, amt = big ? 46 : Math.min(34, m * .56), id = 'k' + (++seq);
     const ch = (q, mx, sc) => `<feDisplacementMap in="b" in2="m" scale="${sc}" xChannelSelector="R" yChannelSelector="G" result="d${q}"/><feColorMatrix in="d${q}" values="${mx}" result="c${q}"/>`;
     const e = document.createElementNS(NS, 'filter'); e.id = id;
     for (const [a, v] of [['x', 0], ['y', 0], ['width', w], ['height', h], ['filterUnits', 'userSpaceOnUse'], ['color-interpolation-filters', 'sRGB']]) e.setAttribute(a, v);
-    e.innerHTML = `<feGaussianBlur in="SourceGraphic" stdDeviation="${dk ? 6.5 : big ? 2.6 : 1.8}" result="b"/><feImage href="${map(w, h, r, band)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>` + ch('r', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', amt * 2.24) + ch('g', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', amt * 2) + ch('b', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', amt * 1.76) + '<feBlend in="cr" in2="cg" mode="screen" result="x"/><feBlend in="x" in2="cb" mode="screen"/>';
+const head = `<feGaussianBlur in="SourceGraphic" stdDeviation="${dk ? 6.5 : big ? 2.6 : 1.8}" result="b"/><feImage href="${map(w, h, r, band)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>`;
+    // Chỉ dock và mặt tròn ở trang chính tách màu ở mép; các tấm khác bẻ cong một lượt cho nhẹ máy
+    const rich = dk || (e0 && e0.matches('.dialglass'));
+    e.innerHTML = head + (rich ? ch('r', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', amt * 2.24) + ch('g', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', amt * 2) + ch('b', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', amt * 1.76) + '<feBlend in="cr" in2="cg" mode="screen" result="x"/><feBlend in="x" in2="cb" mode="screen"/>'
+      : `<feDisplacementMap in="b" in2="m" scale="${amt * 2}" xChannelSelector="R" yChannelSelector="G"/>`);
     svg.appendChild(e); made.set(key, { id, e });
     if (made.size > 70) { const [k0, v0] = made.entries().next().value; v0.e.remove(); made.delete(k0); }
     return id;
@@ -64,9 +68,21 @@ const KINH = (() => {
     if (!can) { root.classList.add('nhe'); return; }
     scan(document.body); new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true });
   });
-  /* Máy vẽ không kịp khi cuộn thì chuyển hẳn sang kính nhẹ */
-  let n = 0, sum = 0, t0 = 0, run = 0;
-  addEventListener('scroll', () => { if (!can || run || n >= 90) return; run = 1; t0 = 0; let left = 30; const f = t => { if (t0) { n++; sum += Math.min(t - t0, 120); } t0 = t; if (--left) requestAnimationFrame(f); else { run = 0; if (n >= 60 && sum / n > 34) { root.classList.add('nhe'); try { localStorage.setItem('kinhnhe', '1'); } catch {} } } }; requestAnimationFrame(f); }, true);
+  /* Máy vẽ không kịp thì chuyển sang kính nhẹ cho lần mở này; ba lần mở liên tiếp đều chậm thì giữ luôn kính nhẹ */
+  let n = 0, sum = 0, run = 0, done = false;
+  const note = v => { done = true; try { localStorage.setItem('kinhcham', v); } catch {} };
+  function probe() {
+    if (!can || done || run) return; run = 1; let t0 = 0, left = 26, near = [];
+    const f = t => {
+      if (t0) { const d = Math.min(t - t0, 250); n++; sum += d; near.push(d); if (near.length > 8) near.shift(); } t0 = t;
+      const slow = near.length === 8 && near.reduce((a, b) => a + b) / 8 > 90;
+      if (slow || (n >= 60 && sum / n > 26)) { root.classList.add('nhe'); note(tripped + 1); return; }
+      if (n >= 120) { if (sum / n < 20) note(0); done = true; return; }
+      if (--left) requestAnimationFrame(f); else run = 0;
+    };
+    requestAnimationFrame(f);
+  }
+  addEventListener('scroll', probe, true); addEventListener('pointerdown', probe, true);
   let dark = null; addEventListener('resize', () => { if (dark !== null) scene(dark); });
   return { theme(d) { dark = d; scene(d); } };
 })();
