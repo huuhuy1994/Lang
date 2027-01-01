@@ -21,8 +21,11 @@ jobs:
         run: |
           export PATH=/usr/bin:$PATH
           mkdir -p signing && echo thutam123 > signing/password.txt
-          keytool -genkeypair -keystore signing/lang.p12 -storetype PKCS12 -storepass thutam123 -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=thu"
-          ./build.sh 2>&1 | tee /tmp/out/build.log | tail -5; cp build/Lang-*.apk /tmp/out/app.apk; echo OK > /tmp/out/test.ok
+          keytool -genkeypair -keystore signing/lang.p12 -storetype PKCS12 -storepass thutam123 -alias thu -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=thu"
+          sed -i 's/--target-sdk-version 35 --version-code/--target-sdk-version 35 --rename-manifest-package com.huuhuy.lang.thu --version-code/' build.sh
+          sed -i -E 's/(name="app_name"[^>]*>[^<]*)</\1 thử</' app/src/main/res/values/values.xml
+          CODE=5 NAME=2.3-thu ./build.sh 2>&1 | tee /tmp/out/build.log | tail -5; cp build/Lang-*.apk /tmp/out/app.apk; echo OK > /tmp/out/test.ok
+          aapt dump badging /tmp/out/app.apk | grep -E "^package|application-label:" | tee /tmp/out/chuky.txt
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         with:
