@@ -55,8 +55,18 @@ const GO = I('<path d="m9.500 6 6 6-6 6"/>').replace('<svg ', '<svg class="go" '
 const G = { shield: '<path d="M12 3.200 5 5.800v5.700c0 4.300 2.900 7.700 7 9.300 4.100-1.600 7-5 7-9.300V5.800z"/>', desk: '<rect x="3.500" y="5" width="17" height="11.500" rx="2.500"/><path d="M9 20h6M12 16.500V20"/>', hide: '<path d="M4 7h5M12 7h8M4 12h9M17 12h3M4 17h4M11 17h9"/>', filter: '<path d="M4.500 5.500h15l-5.800 7v6l-3.400-1.800v-4.200z"/>', web: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5.200 5 11.800 0 17M12 3.500c-5 5.200-5 11.800 0 17"/>', bin: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>', tab: '<rect x="4.500" y="4.500" width="15" height="15" rx="4"/><path d="M4.500 9.500h15"/>' };
 const oi = (d, k) => `<span class="oi ${k || ''}">${I(d)}</span>`;
 const line = (a, ic, t, s, on) => `<button class="row ic" data-act="${a}"${on === undefined ? '' : ` role="switch" aria-checked="${!!on}"`}>${oi(ic)}<span class="t"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${on === undefined ? GO : '<span class="sw"></span>'}</button>`;
-function sheet(h, m) { mode = m || 'sheet'; const s = $('sheet'); put(s, h); s.scrollTop = 0; size(); requestAnimationFrame(() => { s.classList.add('on'); $('scrim').classList.add('on'); }); }
-function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); mode = ''; setTimeout(() => { if (!mode) size(); }, 330); }
+/* Thanh nở ra cả màn hình xong mới dựng bảng, để bảng không bị vẽ theo khung thấp cũ */
+function whenTall(f) {
+  if (innerHeight > 240) return f();
+  let done = false; const go = () => { if (done) return; done = true; removeEventListener('resize', go); requestAnimationFrame(f); };
+  addEventListener('resize', go); setTimeout(go, 300);
+}
+function sheet(h, m) {
+  const s = $('sheet'), open = mode && s.classList.contains('on'); mode = m || 'sheet';
+  if (open) return put(s, h);
+  size(); whenTall(() => { if (!mode || mode === 'edit') return; put(s, h); s.scrollTop = 0; requestAnimationFrame(() => { s.classList.add('on'); $('scrim').classList.add('on'); }); });
+}
+function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); mode = ''; setTimeout(() => { if (!mode) { put($('sheet'), ''); size(); } }, 330); }
 function shield() {
   if (!S.url) return closeSheet();
 sheet(`<h3>${esc(S.host.replace(/^www\./, ''))}</h3><div class="big"><b>${num(S.blocked)}</b><span>lượt bị chặn ở trang này</span></div><div class="card">`

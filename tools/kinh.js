@@ -57,12 +57,14 @@ const head = `<feGaussianBlur in="SourceGraphic" stdDeviation="${dk ? 6.5 : big 
     const w = e.offsetWidth, h = e.offsetHeight; if (w < 8 || h < 8) return;
     const key = w + 'x' + h; if (seen.get(e) === key) return; seen.set(e, key);
     // Danh sách dài hơn màn hình thì chỉ làm mờ, không bẻ cong, để cuộn vẫn nhẹ
-    if (h > innerHeight * 1.15 || e.parentElement.closest('.sheet')) { e.style.setProperty('--bf', 'none'); return; }
+    if (h > innerHeight * 1.15) { e.style.setProperty('--bf', 'none'); return; }
     const r = Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w / 2, h / 2);
     e.style.setProperty('--bf', `url(#${filter(w, h, Math.round(r), e)}) saturate(1.34) brightness(var(--kb,1.05))`);
   };
   const ro = can && new ResizeObserver(l => l.forEach(x => dress(x.target)));
-  const scan = n => { if (n.nodeType !== 1) return; if (n.matches(SEL)) ro.observe(n); n.querySelectorAll(SEL).forEach(e => ro.observe(e)); };
+  // Kính nằm trong bảng không cần bẻ cong nữa, bảng đã là một tấm kính
+  const watch = e => { if (!e.parentElement || !e.parentElement.closest('.sheet')) ro.observe(e); };
+  const scan = n => { if (n.nodeType !== 1) return; if (n.matches(SEL)) watch(n); n.querySelectorAll(SEL).forEach(watch); };
   addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(svg);
     if (!can) { root.classList.add('nhe'); return; }
