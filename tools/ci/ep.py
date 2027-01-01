@@ -20,3 +20,7 @@ for r in range(4):
     rep(f"keo {r}")
     sh(f"input swipe {X[1]} {Y} {X[1]} {Y} 4000",timeout=20); rep(f"giu {r}")
     if not alive(): break
+
+import glob
+if alive():
+    sh("am force-stop "+PKG)

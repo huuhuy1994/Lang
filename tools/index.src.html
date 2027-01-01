@@ -211,10 +211,11 @@ html[data-dark="1"] .level .seg button[aria-pressed=true]{background:var(--calm)
 .dock>*{position:absolute}
 .dock .glass{inset:0;border-radius:31px;background:var(--dock);-webkit-backdrop-filter:blur(11px) saturate(1.5);backdrop-filter:blur(11px) saturate(1.5);box-shadow:0 8px 26px var(--shade),inset 0 0 9px rgba(255,255,255,.07)}
 .dock.bend .glass{-webkit-backdrop-filter:url(#bend) blur(9px) saturate(1.5);backdrop-filter:url(#bend) blur(9px) saturate(1.5)}
-.dock .glass::after,.dock .drop::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--rim),var(--rim2) 38%,var(--rim2) 66%,var(--rim3));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.dock .rim{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.dock .rim rect{width:calc(100% - 1px);height:calc(100% - 1px)}
+.dock .drop .rim{opacity:var(--p)}
 .dock .drop{--p:0;left:0;top:0;border-radius:99px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,calc(.16*var(--p)))}
 .dock .drop::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--pill);opacity:calc(1 - var(--p))}
-.dock .drop::after{opacity:var(--p);background:linear-gradient(135deg,rgba(255,255,255,.95),var(--lensrim) 40%,var(--lensrim) 64%,rgba(255,255,255,.75))}
 .dock .set{inset:0;display:flex;padding:0 7px}
 .dock .lit{pointer-events:none;color:var(--calm)}
 .dock .set>*{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:500;color:var(--dock-ink);white-space:nowrap}
@@ -250,7 +251,8 @@ html[data-dark="1"] .level .seg button[aria-pressed=true]{background:var(--calm)
 <section class="view" id="settings"><h1>Cài đặt</h1><div id="setbody"></div></section>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="bendmap" result="m" preserveAspectRatio="none" x="0" y="0" width="1" height="1"/><feDisplacementMap in="SourceGraphic" in2="m" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-<nav class="dock" id="dock" aria-label="Các mục chính"><div class="glass"></div><div class="drop" id="drop"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rimA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--rim)"/><stop offset=".38" style="stop-color:var(--rim2)"/><stop offset=".66" style="stop-color:var(--rim2)"/><stop offset="1" style="stop-color:var(--rim3)"/></linearGradient><linearGradient id="rimB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" style="stop-color:var(--lensrim)"/><stop offset=".64" style="stop-color:var(--lensrim)"/><stop offset="1" stop-color="#fff" stop-opacity=".75"/></linearGradient></defs></svg>
+<nav class="dock" id="dock" aria-label="Các mục chính"><div class="glass"><svg class="rim" aria-hidden="true"><rect x=".5" y=".5" rx="30.5" fill="none" stroke="url(#rimA)" stroke-width="1"/></svg></div><div class="drop" id="drop"><svg class="rim" aria-hidden="true"><rect x=".5" y=".5" rx="30.5" fill="none" stroke="url(#rimB)" stroke-width="1"/></svg></div>
   <div class="set" id="base" aria-hidden="true">
     <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg>Chặn</span>
     <span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg>Nhật ký</span>

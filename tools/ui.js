@@ -410,7 +410,7 @@ const TABS = ['home', 'log', 'filters', 'settings'];
 const pick = t => { if (t !== tab) { tick(); go(t); } else $(t).scrollTo({ top: 0, behavior: 'smooth' }); };
 /* Dock kính lỏng: giọt kính nở ra khi chạm, kéo theo ngón tay, chữ chỉ đổi màu ở phần nằm trong giọt. */
 const dock = (() => {
-  const el = $('dock'), drop = $('drop'), base = $('base'), lit = $('lit'), N = TABS.length, EDGE = 7, GAP = 3.5;
+  const el = $('dock'), drop = $('drop'), rim = drop.querySelector('rect'), base = $('base'), lit = $('lit'), N = TABS.length, EDGE = 7, GAP = 3.5;
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   const sp = (k, z) => ({ v: 0, t: 0, s: 0, k, z });
   const x = sp(620, .86), p = sp(620, 1), gx = sp(300, .62), gy = sp(300, .56), all = [x, p, gx, gy];
@@ -422,6 +422,7 @@ const dock = (() => {
     const c = cell(), P = Math.max(0, Math.min(1, p.v)), k = 1 + 13 / W * Math.max(0, gx.v);
     const w = (c + 2 * (EDGE - GAP) + 22 * gx.v) / (1 - sq), h = (H - 2 * GAP + 15 * gy.v) * (1 - sq * .5), l = EDGE + c * (x.v + .5) - w / 2, t = (H - h) / 2, r = Math.min(w, h) / 2;
     el.style.transform = P > .001 || k !== 1 ? `scale(${k.toFixed(4)})` : 'none';
+    rim.setAttribute('rx', (r - .5).toFixed(2));
     drop.style.cssText = `width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;transform:translate(${l.toFixed(2)}px,${t.toFixed(2)}px);--p:${P.toFixed(3)}`;
     const path = `M${(l + r).toFixed(1)} ${t.toFixed(1)}h${(w - 2 * r).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 0 ${(2 * r).toFixed(1)}h${(2 * r - w).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 0 ${(-2 * r).toFixed(1)}z`;
     lit.style.clipPath = `path("${path}")`;
