@@ -377,7 +377,7 @@ const A = {
   back() { closePage(); }, closesheet() { closeSheet(); }, none() {}
 };
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab]'); if (t) { if (t.dataset.tab !== tab) tick(); go(t.dataset.tab); return; }
+  const t = e.target.closest('[data-tab]'); if (t) { if (e.detail === 0 || !dock.handled(e)) pick(t.dataset.tab); return; }
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) A[b.dataset.act](b.dataset, b);
 });
 document.addEventListener('submit', async e => {
@@ -406,10 +406,71 @@ document.addEventListener('change', e => { if (e.target.id !== 'tf' && e.target.
 window.__intent = w => { if (w === 'fix') A.fix(); else if (w === 'stop') { go('home'); if (S.on) A.toggle(); } else if (w === 'pause') { go('home'); A.pause({ m: 5 }); } else if (w === 'log') go('log'); };
 document.addEventListener('input', e => { if (e.target.id === 'q') logTab(); if (e.target.id === 'appq') appList(); });
 
+const TABS = ['home', 'log', 'filters', 'settings'];
+const pick = t => { if (t !== tab) { tick(); go(t); } else $(t).scrollTo({ top: 0, behavior: 'smooth' }); };
+/* Dock kính lỏng: giọt kính nở ra khi chạm, kéo theo ngón tay, chữ chỉ đổi màu ở phần nằm trong giọt. */
+const dock = (() => {
+  const el = $('dock'), drop = $('drop'), base = $('base'), lit = $('lit'), N = TABS.length, EDGE = 7, GAP = 3.5;
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const sp = (k, z) => ({ v: 0, t: 0, s: 0, k, z });
+  const x = sp(620, .86), p = sp(620, 1), gx = sp(300, .62), gy = sp(300, .56), all = [x, p, gx, gy];
+  const step = (a, dt) => { for (let n = Math.ceil(dt / .004), h = dt / n; n--;) { a.s += (a.k * (a.t - a.v) - 2 * a.z * Math.sqrt(a.k) * a.s) * h; a.v += a.s * h; } };
+  let sq = 0, touch = false, drag = false, sx = 0, over = 0, last = 0, raf = 0, W = 0, H = 0, taken = 0;
+  const cell = () => (W - 2 * EDGE) / N;
+  const grow = on => { p.t = gx.t = gy.t = on && !still.matches ? 1 : 0; };
+  function draw() {
+    const c = cell(), P = Math.max(0, Math.min(1, p.v)), k = 1 + 13 / W * Math.max(0, gx.v);
+    const w = (c + 2 * (EDGE - GAP) + 22 * gx.v) / (1 - sq), h = (H - 2 * GAP + 15 * gy.v) * (1 - sq * .5), l = EDGE + c * (x.v + .5) - w / 2, t = (H - h) / 2, r = Math.min(w, h) / 2;
+    el.style.transform = P > .001 || k !== 1 ? `scale(${k.toFixed(4)})` : 'none';
+    drop.style.cssText = `width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;transform:translate(${l.toFixed(2)}px,${t.toFixed(2)}px);--p:${P.toFixed(3)}`;
+    const path = `M${(l + r).toFixed(1)} ${t.toFixed(1)}h${(w - 2 * r).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 0 ${(2 * r).toFixed(1)}h${(2 * r - w).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 0 ${(-2 * r).toFixed(1)}z`;
+    lit.style.clipPath = `path("${path}")`;
+    base.style.clipPath = `path(evenodd,"M-20 -20H${W + 20}V${H + 20}H-20Z${path}")`;
+  }
+  function frame(now) {
+    raf = 0; const dt = last ? Math.min(.034, Math.max(.001, (now - last) / 1000)) : .008; last = now;
+    if (!touch && Math.abs(x.v - x.t) < .12) grow(false);
+    all.forEach(a => step(a, dt));
+    sq += (Math.max(-.34, Math.min(.18, x.s * .055)) - sq) * (1 - Math.exp(-dt * 22));
+    if (!touch && all.every(a => Math.abs(a.v - a.t) < .001 && Math.abs(a.s) < .02) && Math.abs(sq) < .002) { all.forEach(a => { a.v = a.t; a.s = 0; }); sq = 0; last = 0; draw(); } else { draw(); kick(); }
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  /* Bản đồ dịch điểm ảnh ở mép: kênh đỏ dịch ngang, kênh lục dịch dọc. Trình duyệt không hỗ trợ thì chỉ làm mờ. */
+  function lens() {
+    if (!CSS.supports('backdrop-filter', 'url(#a)')) return;
+    const w = Math.round(W), h = Math.round(H), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, R = h / 2, deep = Math.min(18, R);
+    for (let j = 0, i = 0; j < h; j++) for (let q = 0; q < w; q++, i += 4) {
+      const qx = Math.max(R - q - .5, q + .5 - (w - R), 0), side = q < w / 2 ? -1 : 1, dy = j + .5 - R, len = Math.hypot(qx, dy) || 1, f = Math.max(0, 1 - (R - len) / deep), b = len > R ? 1 : 1 - Math.sqrt(Math.max(0, 1 - f * f));
+      d[i] = 128 - side * qx / len * b * 127; d[i + 1] = 128 - dy / len * b * 127; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const m = $('bendmap'); m.setAttribute('width', w); m.setAttribute('height', h); m.setAttribute('href', c.toDataURL()); el.classList.add('bend');
+  }
+  function size() { const w = el.offsetWidth, h = el.offsetHeight; if (!w || (w === W && h === H)) return; W = w; H = h; lens(); draw(); }
+  const at = e => Math.max(0, Math.min(N - 1, (e.clientX - el.getBoundingClientRect().left - EDGE) / cell() - .5));
+  el.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button) return;
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    touch = true; drag = false; sx = e.clientX; over = Math.round(at(e)); x.t = over; grow(true); kick();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!touch) return; if (!drag && Math.abs(e.clientX - sx) > 8) drag = true;
+    if (drag) { x.t = at(e); const o = Math.round(x.t); if (o !== over) { over = o; tick(); } kick(); }
+  });
+  el.addEventListener('pointerup', e => { if (!touch) return; touch = false; const i = Math.round(at(e)); x.t = i; taken = performance.now(); kick(); if (!drag || TABS[i] !== tab) pick(TABS[i]); });
+  el.addEventListener('pointercancel', () => { touch = false; x.t = TABS.indexOf(tab); kick(); });
+  addEventListener('resize', size);
+  return {
+    to(i) { size(); if (x.t === i && !touch && x.v === i) return; if (!W || still.matches || !last && document.hidden) { x.v = x.t = i; draw(); return; } if (x.t !== i) grow(true); x.t = i; kick(); },
+    handled: () => performance.now() - taken < 400, size
+  };
+})();
+
 function go(t) {
   tab = t;
   const names = ['home', 'log', 'filters', 'settings'];
-  names.forEach((n, i) => { $(n).classList.toggle('on', n === t); if (n === t) $('pill').style.transform = `translateX(${i * 100}%)`; });
+  names.forEach((n, i) => { $(n).classList.toggle('on', n === t); if (n === t) dock.to(i); });
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if (t === 'home') { home(); ring.wake(); }
   if (t === 'log') { logv = -1; logTab(); }
