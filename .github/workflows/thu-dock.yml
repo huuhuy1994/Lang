@@ -29,7 +29,19 @@ jobs:
         run: |
           set -o pipefail
           CODE=100 NAME=3.0.1 KEY=/tmp/thu.p12 PASS=dungthu123 ./build.sh 2>&1 | tee /tmp/out/build.log | tail -40
-          cp build/Lang-3.0.1.apk /tmp/out/app.apk
+          cp build/Lang-3.0.1.apk /tmp/out/app.apk; cp build/Lang-3.0.1.apk /tmp/v1.apk
+          curl -fsSL -o /tmp/v0.apk https://github.com/huuhuy1994/Lang/releases/download/v3.0.1/Lang-v3.0.1.apk
+          cp tools/browser.src.html /tmp/b.html
+          vb() { python3 - "$2" <<'P'
+          import sys
+          s=open('/tmp/b.html').read(); i=s.index('</style>'); open('tools/browser.src.html','w').write(s[:i]+sys.argv[1]+chr(10)+s[i:])
+          P
+          CODE=100 NAME=3.0.1 KEY=/tmp/thu.p12 PASS=dungthu123 ./build.sh > /tmp/vb.log 2>&1 || tail /tmp/vb.log; cp build/Lang-3.0.1.apk /tmp/$1.apk; }
+          vb v2 '.sheet,.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
+          vb v3 '.icons{display:none!important}'
+          vb v4 '.sheet{overflow:visible!important;max-height:none!important}'
+          vb v5 '.sheet,.sheet *{box-shadow:none!important}'
+          vb v6 '.sheet{transition:none!important}'
           B=$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | sort -V | tail -1); $B/apksigner verify --print-certs /tmp/out/app.apk | grep SHA-256 | head -3 | tee /tmp/out/chuky.txt; $B/aapt2 dump badging /tmp/out/app.apk | grep -E "^package|application-label:" | tee -a /tmp/out/chuky.txt
       - name: Unit test
         continue-on-error: true
