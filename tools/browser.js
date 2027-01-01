@@ -59,7 +59,7 @@ const line = (a, ic, t, s, on) => `<button class="row ic" data-act="${a}"${on ==
 function whenTall(f) {
   if (innerHeight > 240) return f();
   let done = false; const go = () => { if (done) return; done = true; removeEventListener('resize', go); requestAnimationFrame(f); };
-  addEventListener('resize', go); setTimeout(go, 300);
+  addEventListener('resize', go); setTimeout(go, 1600);
 }
 function sheet(h, m) {
   const s = $('sheet'), open = mode && s.classList.contains('on'); mode = m || 'sheet';
@@ -92,7 +92,7 @@ const A = {
   },
   askclear() { sheet('<h3>Xoá dữ liệu duyệt web?</h3><p>Lịch sử, cookie và bộ nhớ đệm sẽ mất, các trang sẽ đăng xuất. Dấu trang vẫn giữ.</p><div class="acts2"><div class="pill"><button data-act="closesheet" aria-label="Đóng">' + X + '</button><button class="btn bad" data-act="clear">Xoá</button></div></div>'); },
   shield() { S.url ? shield() : A.edit(); }, tabs,
-  edit() { mode = 'edit'; $('edit').hidden = false; size(); const u = $('url'); u.value = S ? S.url : ''; suggest(); u.focus(); u.select(); run('keyboard'); },
+  edit() { mode = 'edit'; size(); whenTall(() => { if (mode !== 'edit') return; $('edit').hidden = false; const u = $('url'); u.value = S ? S.url : ''; suggest(); u.focus(); u.select(); run('keyboard'); }); },
   endedit() { $('url').blur(); $('edit').hidden = true; mode = ''; size(); },
   go(v) { if (mode === 'edit') { $('url').blur(); $('edit').hidden = true; mode = ''; } if (v.trim()) run('go', v); size(); },
   reload() { run('reload'); }, stop() { run('stop'); },
