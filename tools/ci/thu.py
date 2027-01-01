@@ -12,7 +12,7 @@ try:
     for mode,tag in (("yes","toi"),("no","sang")):
         sh(f"cmd uimode night {mode}"); time.sleep(2); sh(f"am force-stop {PKG}"); sh("logcat -b crash -c")
         sh(f"am start -n {PKG}/com.huuhuy.lang.MainActivity"); time.sleep(14); sh(f"dumpsys gfxinfo {PKG} reset"); shot(f"{TAG}_{tag}_1_chan"); say("cpu yên:", cpu())
-        for i,n in ((1,"nhatky"),(2,"boloc"),(3,"caidat")): sh(f"input tap {X[i]} {Y}"); shot(f"{TAG}_{tag}_{i+1}_{n}",2)
+        for i,n in ((1,"nhatky"),(2,"boloc"),(3,"caidat")): sh(f"input tap {X[i]} {Y}"); shot(f"{TAG}_{tag}_{i+1}_{n}",4)
         frames("chuyển mục:")
         sh("input swipe 360 1000 360 500 500"); sh("input swipe 360 1000 360 500 500"); time.sleep(1); frames("cuộn:"); shot(f"{TAG}_{tag}_dock_a",.3,(.84,1.0))
         sh(f"input motionevent DOWN {X[3]} {Y}"); shot(f"{TAG}_{tag}_dock_b",.8,(.84,1.0)); m=(X[2]+X[3])//2
@@ -20,7 +20,7 @@ try:
         shot(f"{TAG}_{tag}_dock_c",.8,(.84,1.0))
         for i in range(1,8): sh(f"input motionevent MOVE {m+(X[0]-m)*i//7} {Y}")
         sh(f"input motionevent UP {X[0]} {Y}"); shot(f"{TAG}_{tag}_dock_d",2); frames("kéo dock:"); crash(tag)
-    sh(f"input tap {X[0]} {Y}"); time.sleep(1.5); sh("input tap 360 962"); time.sleep(3); shot(f"{TAG}_v_hoi",.5)
+    sh(f"input tap {X[0]} {Y}"); time.sleep(1.5); sh("input tap 360 1008"); time.sleep(3); shot(f"{TAG}_v_hoi",.5)
     n=find("OK",True) or find("Allow",True)
     if n is not None: x,y=center(n); sh(f"input tap {x} {y}")
     time.sleep(6); shot(f"{TAG}_v_bat",.5); say("vpn:", sh("dumpsys connectivity | grep -m3 -iE 'VPN.*CONNECTED|type: VPN|VPN CONNECTED'")[:300]); crash("bật chặn")
