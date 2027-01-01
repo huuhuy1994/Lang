@@ -10,6 +10,29 @@ const WARN = '<svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.500v.01"/><circle 
 const STOP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
 
+const I = (d, k) => `<span class="oi ${k || ''}"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+const IC = {
+  web: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.700 5.300 3.700 8.500s-1.100 6-3.700 8.500c-2.600-2.500-3.700-5.300-3.700-8.500s1.100-6 3.700-8.500z"/>',
+  fix: '<path d="M14.800 5.200a4.300 4.300 0 0 0-4.900 5.700l-5.300 5.300a2.300 2.300 0 0 0 3.200 3.200l5.300-5.300a4.300 4.300 0 0 0 5.700-4.900l-2.600 2.600-2.900-.700-.700-2.900z"/>',
+  ads: '<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>',
+  safe: '<path d="M12 3.400 5 6v5.600c0 4.200 2.900 7.500 7 9 4.100-1.500 7-4.800 7-9V6z"/><path d="m9 12 2.200 2.200L15.200 10"/>',
+  family: '<circle cx="9" cy="8.500" r="3"/><circle cx="16.500" cy="10" r="2.300"/><path d="M3.800 19c.5-3.400 2.500-5.200 5.200-5.200s4.700 1.800 5.200 5.200M15.600 14.600c2.500-.2 4.200 1.300 4.700 4.100"/>',
+  rules: '<path d="M4.500 7h9M4.500 12h6M4.500 17h7"/><path d="m14.500 15.500 2.200 2.200 4-4.400"/>',
+  score: '<path d="M4.500 16a7.900 7.900 0 1 1 15 0"/><path d="m12 15 3.600-4.600"/><circle cx="12" cy="15.500" r="1.300"/>',
+  dns: '<rect x="4" y="5" width="16" height="6" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/><path d="M7.500 8v.01M7.500 16v.01"/>',
+  moon: '<path d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z"/>',
+  data: '<path d="M5 19V11M10 19V5M15 19v-6M20 19V8"/>',
+  help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.500a2.400 2.400 0 1 1 3.500 2.200c-.8.4-1.200.9-1.200 1.800M12 16.500v.01"/>',
+  up: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400"/><path d="M19.800 4v4h-4"/>',
+  run: '<path d="M13 3.500 5.500 13.500H12l-1 7 7.500-10H12z"/>',
+  filter: '<path d="M4 5h16l-6 7.500V19l-4-2v-4.500z"/>'
+};
+const tile = (act, attr, icon, kind, name, sub, big) => `<button class="tile" data-act="${act}" ${attr}>${I(icon, kind)}${big ? `<span class="big">${big}</span>` : ''}<span class="t"><b>${name}</b><small>${sub}</small></span></button>`;
+/* Thanh chọn có giọt kính trượt, cùng chất với dock. */
+const segMem = {};
+const seg = (key, act, items, cur, attr) => { const i = Math.max(0, items.findIndex(x => x[0] === cur)); return `<div class="seg" data-seg="${key}" data-i="${i}" style="--n:${items.length};--i:${segMem[key] === undefined ? i : segMem[key]}">${items.map(x => `<button data-act="${act}" ${attr(x[0])} aria-pressed="${x[0] === cur}">${x[1]}</button>`).join('')}</div>`; };
+function lenses(root) { root.querySelectorAll('[data-seg]').forEach(e => { const k = e.dataset.seg, i = +e.dataset.i; if (segMem[k] !== undefined && segMem[k] !== i) { e.getBoundingClientRect(); requestAnimationFrame(() => e.style.setProperty('--i', i)); } segMem[k] = i; }); }
+
 /* ---------- cầu nối ---------- */
 let seq = 0;
 const waits = new Map();
@@ -47,14 +70,14 @@ async function pinNew() {
   return b ? a : false;
 }
 const tick = () => Native.tick();
-const put = (el, html) => { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
+const put = (el, html) => { if (el.__h !== html) { el.__h = html; el.innerHTML = html; lenses(el); } };
 let toastT;
 function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 
 window.__insets = (t, b) => { const s = document.documentElement.style; s.setProperty('--top', Math.round(t) + 'px'); s.setProperty('--bot', Math.round(b) + 'px'); };
 window.__theme = d => { document.documentElement.dataset.dark = d ? 1 : 0; ring.paint(); };
 let visible = true;
-window.__visible = v => { visible = v; if (v) { poll(); ring.wake(); } };
+window.__visible = v => { visible = v; if (v) { poll(); ring.wake(); loadUpd(); } };
 
 /* ---------- vòng sóng: ồn khi tắt, phẳng khi bật ---------- */
 const ring = (() => {
@@ -134,18 +157,20 @@ function home() {
   else if (on) sub = num(S.rules) + ' tên miền trong bộ lọc';
   else sub = S.starting ? '' : 'Quảng cáo và trình theo dõi đang đi qua tự do';
   $('substatus').textContent = sub;
-  put($('acts'), S.starting ? '<button class="btn main" disabled>Đang bật</button>'
-    : p ? '<button class="btn main" data-act="resume">Chặn lại ngay</button><button class="btn" data-act="toggle">Tắt hẳn</button>'
-    : on ? '<button class="btn" data-act="pausesheet">Tạm dừng</button><button class="btn" data-act="toggle">Tắt</button>'
+  put($('acts'), S.starting ? '' : p ? '<button class="btn main" data-act="resume">Chặn lại ngay</button>'
+    : on ? [[5, '5 phút'], [30, '30 phút'], [60, '1 giờ']].map((x, i) => `<button class="chip" data-act="pause" data-m="${x[0]}" aria-label="Tạm dừng ${x[1]}">${i ? '' : '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>'}${x[1]}</button>`).join('')
     : '<button class="btn main" data-act="toggle">Bật chặn quảng cáo</button>');
+  const orb = $('orb'); orb.dataset.on = S.starting ? 'wait' : p ? 'pause' : on ? '1' : '0'; orb.setAttribute('aria-label', S.on ? 'Tắt chặn quảng cáo' : 'Bật chặn quảng cáo');
 
   let n = '';
   if (S.error) n += notice(esc(S.error), S.error.includes('VPN') ? 'vpn' : '', 'Mở cài đặt VPN');
   if (S.pdns) n += notice('Máy đang dùng DNS riêng tư (' + esc(S.pdns) + ') nên quảng cáo đi vòng qua Lặng. Vào Cài đặt máy, tìm "DNS riêng tư" và chọn Tắt.', 'network', 'Mở cài đặt mạng');
-  if (S.newApp) n += notice('Có bản Lặng ' + esc(S.newApp) + '.', 'update', 'Xem bản mới');
   if (S.on && S.dnsError) n += notice('Máy chủ DNS không trả lời. Kiểm tra mạng, hoặc chọn máy chủ khác trong tab Cài đặt.', '', '');
   put($('notices'), n);
-  put($('webcard'), `<button class="row" data-act="browser"><span class="lead"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.700 5.300 3.700 8.500s-1.100 6-3.700 8.500c-2.600-2.500-3.700-5.300-3.700-8.500s1.100-6 3.700-8.500z"/></svg></span><span class="t"><b>Duyệt web không quảng cáo</b><small>${S.webTotal ? 'Đã chặn ' + num(S.webTotal) + ' lượt trong trang' : 'YouTube bản web, báo, phim, truyện'}</small></span>${GO}</button>` + (S.on ? `<button class="row" data-act="fix"><span class="lead"><svg viewBox="0 0 24 24"><path d="M14.800 5.200a4.300 4.300 0 0 0-4.900 5.700l-5.300 5.300a2.300 2.300 0 0 0 3.200 3.200l5.300-5.300a4.300 4.300 0 0 0 5.700-4.900l-2.600 2.600-2.900-.700-.700-2.900z"/></svg></span><span class="t"><b>Ứng dụng nào đang lỗi?</b><small>Tìm tên miền vừa bị chặn nhầm</small></span>${GO}</button>` : ''));
+  const T = S.ht.reduce((x, y) => x + y, 0), pct = T ? Math.round(S.hb.reduce((x, y) => x + y, 0) / T * 100) : 0;
+  put($('webcard'), `<button class="tile w hot" data-act="browser">${I(IC.web)}<span class="t"><b>Duyệt web không quảng cáo</b><small>${S.webTotal ? 'Đã chặn ' + num(S.webTotal) + ' lượt trong trang' : 'YouTube bản web, báo, phim, truyện'}</small></span>${GO}</button>`
+    + tile('gochart', '', IC.data, 'n', 'Quảng cáo và theo dõi', T ? 'trong ' + num(T) + ' truy vấn hôm nay' : 'Chưa có truy vấn hôm nay', pct + '%')
+    + (S.on ? tile('fix', '', IC.fix, '', 'Ứng dụng nào đang lỗi?', 'Tìm tên miền vừa bị chặn nhầm') : tile('gofilters', '', IC.filter, '', 'Bộ lọc', num(S.rules) + ' tên miền')));
   chart();
   const top = S.top || [], max = top.length ? top[0].n : 1;
   put($('topbox'), top.length ? '<h2>Bị chặn nhiều nhất hôm nay</h2><div class="card" style="padding:8px 0">' + top.map(x =>
@@ -161,7 +186,7 @@ function chart() {
   const title = !T ? 'Biểu đồ sẽ hiện khi có lưu lượng' : B ? Math.round(B / T * 100) + '% truy vấn là quảng cáo hoặc theo dõi' : 'Chưa gặp quảng cáo nào';
   const s = picked >= 0 ? data[picked] : null;
   const H = 110;
-  put($('chart'), `<div class="cardtop"><p>${title}</p><div class="seg"><button data-act="range" data-r="day" aria-pressed="${day}">Hôm nay</button><button data-act="range" data-r="week" aria-pressed="${!day}">7 ngày</button></div></div>` + (!T ? '' : `<div class="bars ${day ? '' : 'wk'}">` + data.map((x, i) => {
+  put($('chart'), `<div class="cardtop"><p>${title}</p>${seg('range', 'range', [['day', 'Hôm nay'], ['week', '7 ngày']], range, k => `data-r="${k}"`)}</div>` + (!T ? '' : `<div class="bars ${day ? '' : 'wk'}">` + data.map((x, i) => {
     let hb = Math.round(x.b / max * H), ha = Math.round((x.t - x.b) / max * H);
     if (x.b && hb < 3) hb = 3; if (x.t - x.b && ha < 3) ha = 3;
     if (ha && hb) ha = Math.max(2, Math.min(ha, H - hb - 2));
@@ -177,7 +202,7 @@ const isB = c => (c >= 2 && c <= 5) || c > 7;
 const why = r => r.f ? 'Máy chủ DNS không trả lời' : r.c === 3 ? 'Bộ lọc ' + r.s : r.c === 4 ? 'Đang chặn ' + r.s : r.c === 5 ? 'Nguỵ trang cho ' + r.s : r.c === 10 ? 'Giả mạo ' + r.s : WHY[r.c];
 const low = s => s.charAt(0).toLowerCase() + s.slice(1);
 function logTab() {
-  put($('logseg'), [['all', 'Tất cả'], ['b', 'Bị chặn'], ['p', 'Cho qua']].map(x => `<button data-act="lf" data-f="${x[0]}" aria-pressed="${lf === x[0]}">${x[1]}</button>`).join(''));
+  put($('logseg'), seg('log', 'lf', [['all', 'Tất cả'], ['b', 'Bị chặn'], ['p', 'Cho qua']], lf, k => `data-f="${k}"`));
   const q = $('q').value.trim().toLowerCase();
   const rows = L.map((r, i) => [r, i]).filter(([r]) => (lf === 'all' || (lf === 'b') === isB(r.c)) && (!q || r.n.includes(q) || (r.al || '').toLowerCase().includes(q)));
   if (!rows.length) {
@@ -185,7 +210,9 @@ function logTab() {
       : S && S.on ? ['Chưa có truy vấn nào', 'Mở một trang web hoặc ứng dụng, tên miền sẽ hiện ở đây.'] : ['Nhật ký đang trống', 'Bật chặn quảng cáo ở tab Chặn để bắt đầu ghi.'];
     put($('loglist'), `<div class="empty"><b>${m[0]}</b>${m[1]}</div>`); return;
   }
-  put($('loglist'), '<div class="card">' + rows.slice(0, 200).map(([r, i]) => `<button class="row ic" data-act="logrow" data-t="${r.t}" data-n="${esc(r.n)}"><span class="mark ${isB(r.c) ? 'b' : r.c === 1 ? 'a' : ''}">${isB(r.c) ? STOP : TICK}</span><span class="t"><b>${esc(r.n)}</b><small>${esc(r.al ? r.al + ', ' + low(why(r)) : why(r))}${r.k > 1 ? ', ' + r.k + ' lần' : ''}</small></span><span class="v">${clock(r.t, 1)}</span></button>`).join('') + '</div>');
+  const cell = r => `<button class="row ic" data-act="logrow" data-t="${r.t}" data-n="${esc(r.n)}"><span class="mark ${isB(r.c) ? 'b' : r.c === 1 ? 'a' : ''}">${isB(r.c) ? STOP : TICK}</span><span class="t"><b>${esc(r.n)}</b><small>${esc(r.al ? r.al + ', ' + low(why(r)) : why(r))}${r.k > 1 ? ', ' + r.k + ' lần' : ''}</small></span><span class="v">${clock(r.t, 1)}</span></button>`;
+  const by = []; rows.slice(0, 200).forEach(([r]) => { const h = new Date(r.t).getHours(), g = by[by.length - 1]; if (g && g.h === h) g.l.push(r); else by.push({ h, l: [r] }); });
+  put($('loglist'), by.map(g => `<h2 class="hour"><span>${g.h} giờ</span><span>${g.l.filter(r => isB(r.c)).length} bị chặn</span></h2><div class="card">${g.l.map(cell).join('')}</div>`).join(''));
 }
 function domainSheet(d, r) {
   const b = r ? isB(r.c) : true;
@@ -205,43 +232,69 @@ const listrow = f => {
   return act === 'custom' ? `<div class="row"><button class="t" data-act="custom" data-id="${esc(f.id)}"><b>${esc(f.name)}</b><small>${esc(f.desc)}</small>${extra}</button><button role="switch" aria-checked="${f.on}" aria-label="${esc(f.name)}" data-act="list" data-id="${esc(f.id)}"><span class="sw" style="display:block"></span></button></div>`
     : swrow('list', f.id, f.on, esc(f.name), esc(f.desc), extra);
 };
+const gOn = k => F.filter(f => f.group === k && f.on).length, gAll = k => F.filter(f => f.group === k).length;
+const gErr = k => F.some(f => f.group === k && f.on && f.err && !f.busy);
+const gSub = k => gErr(k) ? '<em>Có danh sách chưa tải được</em>' : 'Đang bật ' + gOn(k) + '/' + gAll(k);
+const gCard = k => `<div class="card">${F.filter(f => f.group === k).map(listrow).join('')}</div>`;
+const svcSub = () => { const son = V.filter(v => v.mode).map(v => v.name + (v.mode === 1 ? ' theo giờ' : '')); return son.length ? esc(son.join(', ')) : 'TikTok, YouTube, Facebook và các trang khác'; };
+/* Mỗi ô trên lưới mở một trang; trang đang mở tự vẽ lại khi dữ liệu đổi. */
+const PAGES = {
+  ads: ['Quảng cáo và theo dõi', () => gCard('ads')],
+  safe: ['An toàn', () => gCard('safe')],
+  web: ['Trong trình duyệt Lặng', () => gCard('web') + `<div class="card"><button class="row" data-act="hidden"><span class="t"><b>Phần tử và trang bạn đã chọn</b><small>Phần đã ẩn, trang đã tắt chặn</small></span>${GO}</button></div>`],
+  family: ['Gia đình', () => `<div class="card"><button class="row" data-act="services"><span class="t"><b>Chặn ứng dụng và trang</b><small>${svcSub()}</small></span>${GO}</button></div>` + gCard('family')],
+  rules: ['Luật của bạn', () => `<div class="bento">${tile('rulepage', 'data-k="allow"', IC.safe, '', 'Luôn cho phép', 'tên miền', num(R.allow.length))}${tile('rulepage', 'data-k="deny"', IC.ads, 'n', 'Luôn chặn', 'tên miền', num(R.deny.length))}</div><h2>Danh sách của bạn</h2><div class="card">${F.filter(f => f.group === 'custom').map(listrow).join('')}<button class="row" data-act="addlist"><span class="t"><b>Thêm danh sách từ đường dẫn</b></span>${GO}</button></div>`]
+};
+function openSet(k) { openPage(k, PAGES[k][0], PAGES[k][1]()); }
+function repaint() { if (PAGES[page]) put($('pagebody'), PAGES[page][1]()); }
 function filterTab() {
-  const g = k => F.filter(f => f.group === k).map(listrow).join('');
-  const busy = F.some(f => f.busy), son = V.filter(v => v.mode).map(v => v.name + (v.mode === 1 ? ' theo giờ' : ''));
-  const lv = S ? S.level : 'strong';
-  put($('filterbody'), `<div class="card level"><b>Mức chặn</b><div class="seg">${[['balanced', 'Cân bằng'], ['strong', 'Mạnh'], ['max', 'Tối đa']].map(x => `<button data-act="level" data-k="${x[0]}" aria-pressed="${lv === x[0]}">${x[1]}</button>`).join('')}</div><p>${{ balanced: 'Nhẹ nhất, hợp với máy ít bộ nhớ hoặc khi có ứng dụng chạy sai.', strong: 'Bao phủ rộng mà vẫn an toàn cho ngân hàng, mua sắm và mạng xã hội.', max: 'Chặn gắt nhất, kèm theo dõi của hãng máy và khung làm phiền trong trang. Đôi khi phải cho phép lại vài trang.', custom: 'Bạn đang dùng bộ lọc tự chọn. Chọn một mức để đặt lại.' }[lv]}</p></div>
-  <div class="card"><button class="row" data-act="score"><span class="t"><b>Kiểm tra độ mạnh</b><small>Thử với các máy chủ quảng cáo phổ biến</small></span>${GO}</button><button class="row" data-act="update" ${busy ? 'disabled' : ''}><span class="t"><b>${busy ? 'Đang cập nhật bộ lọc' : 'Cập nhật bộ lọc ngay'}</b><small>${num(S ? S.rules : 0)} tên miền đang được chặn</small></span>${busy ? '<span class="spin"></span>' : GO}</button></div>
-  <h2>Quảng cáo và theo dõi</h2><div class="card">${g('ads')}</div>
-  <h2>An toàn</h2><div class="card">${g('safe')}</div>
-  <h2>Trong trình duyệt Lặng</h2><div class="card">${g('web')}<button class="row" data-act="hidden"><span class="t"><b>Phần tử và trang bạn đã chọn</b><small>Phần đã ẩn, trang đã tắt chặn</small></span>${GO}</button></div>
-  <h2>Gia đình</h2><div class="card">${g('family')}<button class="row" data-act="services"><span class="t"><b>Chặn ứng dụng và trang</b><small>${son.length ? esc(son.join(', ')) : 'TikTok, YouTube, Facebook và các trang khác'}</small></span>${GO}</button></div>
-  <h2>Luật của bạn</h2><div class="card"><button class="row" data-act="rulepage" data-k="allow"><span class="t"><b>Luôn cho phép</b></span><span class="v">${R.allow.length || ''}</span>${GO}</button><button class="row" data-act="rulepage" data-k="deny"><span class="t"><b>Luôn chặn</b></span><span class="v">${R.deny.length || ''}</span>${GO}</button>${g('custom')}<button class="row" data-act="addlist"><span class="t"><b>Thêm danh sách từ đường dẫn</b></span>${GO}</button></div>
+  const busy = F.some(f => f.busy), lv = S ? S.level : 'strong';
+  put($('filtercap'), `<button class="cap" data-act="update" ${busy ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang cập nhật' : `<svg viewBox="0 0 24 24">${IC.up}</svg>Cập nhật`}</button>`);
+  put($('filterbody'), `<div class="card level"><div class="lvh"><b>Mức chặn</b><span>${num(S ? S.rules : 0)} tên miền</span></div>${seg('level', 'level', [['balanced', 'Cân bằng'], ['strong', 'Mạnh'], ['max', 'Tối đa']], lv, k => `data-k="${k}"`)}<p>${{ balanced: 'Nhẹ nhất, hợp với máy ít bộ nhớ hoặc khi có ứng dụng chạy sai.', strong: 'Bao phủ rộng mà vẫn an toàn cho ngân hàng, mua sắm và mạng xã hội.', max: 'Chặn gắt nhất, kèm theo dõi của hãng máy và khung làm phiền trong trang. Đôi khi phải cho phép lại vài trang.', custom: 'Bạn đang dùng bộ lọc tự chọn. Chọn một mức để đặt lại.' }[lv]}</p></div>
+  <div class="bento">${tile('openset', 'data-k="ads"', IC.ads, 'n', 'Quảng cáo', gSub('ads'))}${tile('openset', 'data-k="safe"', IC.safe, '', 'An toàn', gSub('safe'))}${tile('openset', 'data-k="web"', IC.web, 'b', 'Trình duyệt Lặng', gSub('web'))}${tile('openset', 'data-k="family"', IC.family, 'y', 'Gia đình', gSub('family'))}
+  <button class="tile w" data-act="openset" data-k="rules">${I(IC.rules)}<span class="t"><b>Luật của bạn</b><small>${R.allow.length} cho phép, ${R.deny.length} chặn${gAll('custom') ? ', ' + gAll('custom') + ' danh sách' : ''}</small></span>${GO}</button>
+  <button class="tile w" data-act="score">${I(IC.score, 'b')}<span class="t"><b>Kiểm tra độ mạnh</b><small>Thử với các máy chủ quảng cáo phổ biến</small></span>${GO}</button></div>
   <h2>Kiểm tra một tên miền</h2><div class="card"><form class="inline" data-form="check"><input id="chk" placeholder="vd: quangcao.vn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-label="Tên miền"><button class="btn soft">Kiểm tra</button></form><div class="verdict" id="verdict" hidden></div></div>`);
+  repaint();
 }
 async function loadFilters() { [F, R, V] = await Promise.all([ask('lists'), ask('rules'), ask('services')]); if (!document.activeElement || document.activeElement.id !== 'chk') filterTab(); }
 
 /* ---------- cài đặt ---------- */
 let C = null, ping = {};
 const DNS = [['cloudflare', 'Cloudflare', 'Nhanh, chú trọng riêng tư'], ['google', 'Google', 'Phổ biến và ổn định'], ['adguard', 'AdGuard', 'Máy chủ cũng tự lọc quảng cáo'], ['quad9', 'Quad9', 'Chặn thêm trang độc hại'], ['nextdns', 'NextDNS', ''], ['custom', 'Máy chủ khác', '']];
-function setTab() {
-  if (!C) return;
-  const T = (k, n, s) => swrow('flag', k, C[k], n, s);
-  put($('setbody'), `<h2 style="padding-top:0">Máy chủ DNS</h2><div class="card">` + DNS.map(([k, n, s]) => {
+const T = (k, n, x) => swrow('flag', k, C[k], n, x);
+let U = null, upMsg = null;
+const DNAME = k => (DNS.find(d => d[0] === k) || ['', '?'])[1];
+Object.assign(PAGES, {
+  dns: ['Máy chủ DNS', () => '<div class="card">' + DNS.map(([k, n, s]) => {
     const v = C.dnsValue[k], sub = k === 'nextdns' ? (v ? 'Cấu hình ' + esc(v) : 'Dùng cấu hình NextDNS của bạn') : k === 'custom' ? (v ? esc(v) : 'Nhập địa chỉ HTTPS, TLS hoặc IP') : s;
     const p = ping[k], ms = p === undefined ? '' : p === 0 ? '<span class="spin"></span>' : p > 0 ? p + ' ms' : 'không nối được';
     return `<button class="row" role="radio" aria-checked="${C.dns === k}" data-act="dns" data-k="${k}"><span class="radio"></span><span class="t"><b>${n}</b><small>${sub}</small></span><span class="v">${ms}</span></button>`;
   }).join('') + `<button class="row" data-act="ping" ${Object.values(ping).includes(0) ? 'disabled' : ''}><span class="t"><b style="color:var(--calm)">Đo tốc độ</b></span></button></div>
-  <p class="hint">Truy vấn không phải quảng cáo được mã hoá và gửi tới máy chủ này${S && S.on && S.dnsVia ? ', đang dùng ' + esc(S.dnsVia) : ''}.</p>
-  <h2>Lọc</h2><div class="card"><button class="row" data-act="apps"><span class="t"><b>Ứng dụng không lọc</b><small>Dành cho ứng dụng chạy sai khi bị lọc</small></span><span class="v">${C.excluded || ''}</span>${GO}</button>${T('bypass', 'Bịt đường vòng DNS', 'Ứng dụng tự gọi DNS của Google, Cloudflare cũng phải qua bộ lọc')}${T('cname', 'Chặn tên miền nguỵ trang', 'Phát hiện trình theo dõi núp dưới tên trang bạn đang mở')}${T('safesearch', 'Tìm kiếm an toàn', 'Google, Bing và DuckDuckGo ẩn kết quả người lớn')}${T('safeyoutube', 'YouTube hạn chế', 'Ẩn video và bình luận không hợp với trẻ em')}</div>
-  <h2>Bảo vệ</h2><div class="card">${T('lookalike', 'Phát hiện trang giả mạo', 'Nhận ra tên miền nhái ngân hàng, ví điện tử, cơ quan nhà nước')}${T('cleanlinks', 'Xoá mã theo dõi trong liên kết', 'Bỏ fbclid, utm và đi thẳng tới trang đích trong trình duyệt')}<button class="row" data-act="${C.pin ? 'pinoff' : 'pinset'}"><span class="t"><b>${C.pin ? 'Bỏ mã PIN' : 'Đặt mã PIN'}</b><small>${C.pin ? 'Đang khoá: tắt chặn hay đổi bộ lọc phải nhập mã' : 'Ngăn người khác tắt chặn hoặc đổi bộ lọc'}</small></span>${GO}</button>${C.pin ? `<button class="row" data-act="pinset"><span class="t"><b>Đổi mã PIN</b></span>${GO}</button>` : ''}</div>
-  <h2>Chạy nền</h2><div class="card">${T('autostart', 'Bật cùng máy', 'Tự chặn lại sau khi khởi động điện thoại')}${T('autoupdate', 'Tự cập nhật bộ lọc', 'Mỗi ngày một lần')}<button class="row" data-act="${C.battery ? 'none' : 'open'}" data-w="battery"><span class="t"><b>Không giới hạn pin</b><small>${C.battery ? 'Đã cho phép, máy sẽ không tự tắt Lặng' : 'Cho phép để máy không tự tắt Lặng'}</small></span>${C.battery ? '<span class="v">Đã bật</span>' : GO}</button><button class="row" data-act="open" data-w="app"><span class="t"><b>Quyền tự khởi chạy</b><small>ColorOS cần bật thêm mục này để Lặng tự chạy lại</small></span>${GO}</button></div>
-  <h2>Giao diện</h2><div class="card"><div class="row"><span class="t"><b>Nền</b></span><div class="seg">${[['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(x => `<button data-act="theme" data-k="${x[0]}" aria-pressed="${C.theme === x[0]}">${x[1]}</button>`).join('')}</div></div></div>
-  <h2>Dữ liệu</h2><div class="card"><div class="row"><span class="t"><b>Tổng đã chặn</b><small>Từ ${S ? new Date(S.since).toLocaleDateString('vi-VN') : ''}</small></span><span class="v">${num(S && S.allBlocked)}</span></div><button class="row" data-act="clear"><span class="t"><b style="color:var(--noise)">Xoá thống kê và nhật ký</b></span></button></div>
-  <h2>Khi có trục trặc</h2><div class="card"><button class="row" data-act="diag"><span class="t"><b>Thông tin chẩn đoán</b><small>Sao chép để gửi khi app chạy sai</small></span>${GO}</button></div>
-  <h2>Giới hạn cần biết</h2><div class="card pad" style="font-size:15px;color:var(--sub)">Ở các ứng dụng khác, Lặng chặn theo tên miền. Quảng cáo phát từ cùng máy chủ với nội dung, như trong ứng dụng YouTube hay bài được tài trợ trên Facebook, vẫn hiện. Muốn xem YouTube không quảng cáo, hãy mở bằng Duyệt web ở tab Chặn. Nhật ký chỉ nằm trong bộ nhớ máy và mất khi app đóng.</div>
-  <p class="hint">Phiên bản 2.2. Bộ lọc từ hostsVN, StevenBlack, AdGuard, ABPVN, HaGeZi, uBlock Origin và Phishing Army.</p>`);
+  <p class="hint">Truy vấn không phải quảng cáo được mã hoá và gửi tới máy chủ này${S && S.on && S.dnsVia ? ', đang dùng ' + esc(S.dnsVia) : ''}.</p>`],
+  loc: ['Lọc', () => `<div class="card"><button class="row" data-act="apps"><span class="t"><b>Ứng dụng không lọc</b><small>Dành cho ứng dụng chạy sai khi bị lọc</small></span><span class="v">${C.excluded || ''}</span>${GO}</button>${T('bypass', 'Bịt đường vòng DNS', 'Ứng dụng tự gọi DNS của Google, Cloudflare cũng phải qua bộ lọc')}${T('cname', 'Chặn tên miền nguỵ trang', 'Phát hiện trình theo dõi núp dưới tên trang bạn đang mở')}${T('safesearch', 'Tìm kiếm an toàn', 'Google, Bing và DuckDuckGo ẩn kết quả người lớn')}${T('safeyoutube', 'YouTube hạn chế', 'Ẩn video và bình luận không hợp với trẻ em')}</div>`],
+  baove: ['Bảo vệ', () => `<div class="card">${T('lookalike', 'Phát hiện trang giả mạo', 'Nhận ra tên miền nhái ngân hàng, ví điện tử, cơ quan nhà nước')}${T('cleanlinks', 'Xoá mã theo dõi trong liên kết', 'Bỏ fbclid, utm và đi thẳng tới trang đích trong trình duyệt')}<button class="row" data-act="${C.pin ? 'pinoff' : 'pinset'}"><span class="t"><b>${C.pin ? 'Bỏ mã PIN' : 'Đặt mã PIN'}</b><small>${C.pin ? 'Đang khoá: tắt chặn hay đổi bộ lọc phải nhập mã' : 'Ngăn người khác tắt chặn hoặc đổi bộ lọc'}</small></span>${GO}</button>${C.pin ? `<button class="row" data-act="pinset"><span class="t"><b>Đổi mã PIN</b></span>${GO}</button>` : ''}</div>`],
+  nen: ['Chạy nền', () => `<div class="card">${T('autostart', 'Bật cùng máy', 'Tự chặn lại sau khi khởi động điện thoại')}${T('autoupdate', 'Tự cập nhật bộ lọc', 'Mỗi ngày một lần')}<button class="row" data-act="${C.battery ? 'none' : 'open'}" data-w="battery"><span class="t"><b>Không giới hạn pin</b><small>${C.battery ? 'Đã cho phép, máy sẽ không tự tắt Lặng' : 'Cho phép để máy không tự tắt Lặng'}</small></span>${C.battery ? '<span class="v">Đã bật</span>' : GO}</button><button class="row" data-act="open" data-w="app"><span class="t"><b>Quyền tự khởi chạy</b><small>ColorOS cần bật thêm mục này để Lặng tự chạy lại</small></span>${GO}</button></div>`],
+  dulieu: ['Dữ liệu', () => `<div class="card"><div class="row"><span class="t"><b>Tổng đã chặn</b><small>Từ ${S ? new Date(S.since).toLocaleDateString('vi-VN') : ''}</small></span><span class="v">${num(S && S.allBlocked)}</span></div><button class="row" data-act="clear"><span class="t"><b style="color:var(--noise)">Xoá thống kê và nhật ký</b></span></button></div>`],
+  trogiup: ['Trợ giúp', () => `<div class="card"><button class="row" data-act="diag"><span class="t"><b>Thông tin chẩn đoán</b><small>Sao chép để gửi khi app chạy sai</small></span>${GO}</button></div>
+  <h2>Giới hạn cần biết</h2><div class="card pad" style="font-size:15px;color:var(--sub)">Ở các ứng dụng khác, Lặng chặn theo tên miền. Quảng cáo phát từ cùng máy chủ với nội dung, như trong ứng dụng YouTube hay bài được tài trợ trên Facebook, vẫn hiện. Muốn xem YouTube không quảng cáo, hãy mở bằng Duyệt web ở tab Chặn. Nhật ký chỉ nằm trong bộ nhớ máy và mất khi app đóng.</div><p class="hint">Bộ lọc từ hostsVN, StevenBlack, AdGuard, ABPVN, HaGeZi, uBlock Origin và Phishing Army.</p>`],
+  capnhat: ['Tự cập nhật', () => !U ? '' : `<div class="card up"><div class="upver">${I(IC.up, U.can ? '' : 'n')}<div><b>Lặng ${esc(U.ver)}</b><small id="upst">${esc(upMsg ? upMsg.t : U.status)}</small></div></div>${upMsg && upMsg.st === 3 ? `<div class="meter"><i style="width:${upMsg.p}%"></i></div>` : ''}${U.can ? `<button class="btn main" data-act="upnow" ${upMsg && [1, 3, 4, 5].includes(upMsg.st) ? 'disabled' : ''}>Cập nhật ngay</button>` : '<button class="btn main" data-act="upperm">Cho phép cài bản mới</button>'}</div>
+    <div class="card">${swrow('upset', 'on', U.on, 'Tự cập nhật trong nền', 'Tự tải và tự cài lúc bạn không dùng máy. Cài đặt, luật và thống kê giữ nguyên.')}</div>${U.can ? '' : '<p class="hint">Android cần bạn bật “Cho phép cài ứng dụng từ nguồn này” một lần. Sau đó Lặng tự lên bản mới, không hỏi lại.</p>'}${U.notes ? `<h2>Có gì mới</h2><div class="card pad" style="white-space:pre-line">${esc(U.notes)}</div>` : ''}`]
+});
+function setTab() {
+  if (!C) return;
+  const nOn = ['bypass', 'cname', 'safesearch', 'safeyoutube'].filter(k => C[k]).length;
+  put($('setbody'), `<div class="bento">
+  <button class="tile w ${U && !U.can ? 'warn' : ''}" data-act="openset" data-k="capnhat">${I(IC.up, U && !U.can ? 'n' : '')}<span class="t"><b>Tự cập nhật</b><small>${U ? esc(U.status) : ''}</small></span>${GO}</button>
+  ${tile('openset', 'data-k="dns"', IC.dns, 'b', DNAME(C.dns), 'Máy chủ DNS' + (S && S.on && S.dnsVia ? ', ' + esc(S.dnsVia) : ''))}${tile('openset', 'data-k="loc"', IC.filter, '', 'Lọc', nOn + '/4 mục đang bật' + (C.excluded ? ', ' + C.excluded + ' ứng dụng không lọc' : ''))}
+  ${tile('openset', 'data-k="baove"', IC.safe, '', 'Bảo vệ', C.pin ? 'Đang khoá bằng mã PIN' : 'Trang giả mạo, mã PIN')}${tile('openset', 'data-k="nen"', IC.run, 'y', 'Chạy nền', C.battery ? 'Đã sẵn sàng' : 'Nên bật không giới hạn pin')}
+  <div class="tile w still">${I(IC.moon, 'b')}<span class="t"><b>Nền</b></span>${seg('theme', 'theme', [['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']], C.theme, k => `data-k="${k}"`)}</div>
+  ${tile('openset', 'data-k="dulieu"', IC.data, 'n', 'Dữ liệu', 'lượt đã chặn từ trước tới nay', num(S && S.allBlocked))}${tile('openset', 'data-k="trogiup"', IC.help, '', 'Trợ giúp', 'Chẩn đoán, giới hạn')}</div>`);
+  repaint();
 }
-async function loadSettings() { C = await ask('settings'); setTab(); }
+window.__upd = (st, p, t) => { upMsg = { st, p, t }; if (page === 'capnhat') repaint(); if (st === 2 || st === 6 || st === 7) loadUpd().then(() => { setTimeout(() => { upMsg = null; loadUpd(); }, 6000); }); };
+async function loadUpd() { U = await ask('upd'); if (tab === 'settings') setTab(); return U; }
+async function loadSettings() { [C, U] = await Promise.all([ask('settings'), ask('upd')]); setTab(); }
 async function pingAll() {
   const keys = DNS.map(d => d[0]).filter(k => (k !== 'nextdns' && k !== 'custom') || C.dnsValue[k]);
   keys.forEach(k => ping[k] = 0); setTab();
@@ -249,9 +302,9 @@ async function pingAll() {
 }
 
 /* ---------- trang con ---------- */
-let page = null, sheetOn = false;
-function openPage(name, title, html) { page = name; $('pagetitle').textContent = title; $('pagebody').__h = null; put($('pagebody'), html); $('page').scrollTop = 0; $('page').classList.add('on'); }
-function closePage() { if (page === 'apps') ask('applyExcluded'); page = null; $('page').classList.remove('on'); refresh(); }
+let page = null, parent = null, sheetOn = false;
+function openPage(name, title, html, up) { page = name; parent = up || null; $('pagetitle').textContent = title; $('pagebody').__h = null; put($('pagebody'), html); $('page').scrollTop = 0; $('page').classList.add('on'); }
+function closePage() { if (page === 'apps') ask('applyExcluded').then(loadSettings); if (parent) { const k = parent; openSet(k); refresh(); return; } page = null; $('page').classList.remove('on'); refresh(); }
 function sheet(html) { sheetOn = true; $('sheet').__h = null; put($('sheet'), html); $('sheet').classList.add('on'); $('scrim').classList.add('on'); }
 function closeSheet() { sheetOn = false; if (document.activeElement) document.activeElement.blur(); $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
 window.__back = () => { if (pinDone) { pinEnd(false); return true; } if (sheetOn) { closeSheet(); return true; } if (page) { closePage(); return true; } if (tab !== 'home') { go('home'); return true; } return false; };
@@ -261,11 +314,11 @@ function rulePage(k) {
   const html = `<div class="card"><form class="inline" data-form="rule" data-k="${k}"><input id="ruleinput" placeholder="vd: ${k === 'allow' ? 'tenmien.vn' : 'quangcao.vn'}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-label="Tên miền"><button class="btn main">Thêm</button></form></div><p class="msg" id="rulemsg"></p>`
     + (a.length ? '<div class="card">' + a.map(d => `<div class="row"><span class="t"><b>${esc(d)}</b></span><button class="x" data-act="delrule" data-k="${k}" data-d="${esc(d)}" aria-label="Xoá ${esc(d)}">${X}</button></div>`).join('') + '</div>'
       : `<div class="empty">${k === 'allow' ? 'Thêm tên miền ở đây khi một trang hoặc ứng dụng chạy sai vì bị chặn nhầm.' : 'Thêm tên miền bạn muốn chặn, các tên miền con cũng bị chặn theo.'}</div>`);
-  openPage('rule', k === 'allow' ? 'Luôn cho phép' : 'Luôn chặn', html);
+  openPage('rule', k === 'allow' ? 'Luôn cho phép' : 'Luôn chặn', html, 'rules');
 }
 let Q = { from: 1260, to: 360, days: 127, now: false };
 const hm = m => two(Math.floor(m / 60)) + ':' + two(m % 60);
-const servicesHtml = () => '<div class="card">' + V.map(v => `<div class="row svc"><span class="t"><b>${esc(v.name)}</b></span><div class="seg">${[[0, 'Tắt'], [1, 'Theo giờ'], [2, 'Luôn chặn']].map(x => `<button data-act="service" data-id="${esc(v.id)}" data-m="${x[0]}" aria-pressed="${v.mode === x[0]}">${x[1]}</button>`).join('')}</div></div>`).join('') + `</div>
+const servicesHtml = () => '<div class="card">' + V.map(v => `<div class="row svc"><span class="t"><b>${esc(v.name)}</b></span>${seg('s' + v.id, 'service', [[0, 'Tắt'], [1, 'Theo giờ'], [2, 'Luôn chặn']], v.mode, k => `data-id="${esc(v.id)}" data-m="${k}"`)}</div>`).join('') + `</div>
   <h2>Khung giờ chặn</h2><div class="card"><div class="times"><label><span>Từ</span><input type="time" id="tf" value="${hm(Q.from)}"></label><label><span>Đến</span><input type="time" id="tt" value="${hm(Q.to)}"></label></div><div class="days">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => `<button data-act="day" data-i="${i}" aria-pressed="${!!(Q.days >> i & 1)}">${d}</button>`).join('')}</div></div>
   <p class="hint">${Q.from > Q.to ? 'Khung giờ kéo qua nửa đêm, tính theo ngày bắt đầu. ' : Q.from === Q.to ? 'Hai giờ giống nhau nghĩa là chặn cả ngày. ' : ''}${Q.now ? 'Đang trong giờ chặn. ' : ''}Ứng dụng đang mở có thể cần đóng hẳn rồi mở lại mới thấy tác dụng. ${C && C.pin ? '' : 'Muốn trẻ không tự tắt được, hãy đặt mã PIN trong Cài đặt.'}</p>`;
 const saveTimes = async () => { put($('pagebody'), servicesHtml()); Q = await ask('schedule', { from: Q.from, to: Q.to, days: Q.days }); if (page === 'services') put($('pagebody'), servicesHtml()); };
@@ -273,7 +326,7 @@ const LISTED = c => c === 3 || c === 5 || c === 9;
 
 let apps = [], io;
 async function appsPage() {
-  openPage('apps', 'Ứng dụng không lọc', '<div class="empty"><span class="spin" style="display:inline-block"></span></div>');
+  openPage('apps', 'Ứng dụng không lọc', '<div class="empty"><span class="spin" style="display:inline-block"></span></div>', 'loc');
   apps = await ask('apps');
   if (page !== 'apps') return;
   put($('pagebody'), `<label class="search" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="appq" type="search" placeholder="Tìm ứng dụng" autocomplete="off"></label><div id="applist"></div>`);
@@ -303,7 +356,11 @@ const A = {
     if (!on) { S.on = false; S.paused = 0; home(); }
     setTimeout(poll, 250); setTimeout(poll, 700);
   },
-  pausesheet() { sheet('<h3>Tạm dừng chặn</h3><p>Hữu ích khi một trang không mở được. Hết giờ, Lặng tự chặn lại.</p><div class="stack">' + [[5, '5 phút'], [30, '30 phút'], [60, '1 giờ']].map(x => `<button class="btn" data-act="pause" data-m="${x[0]}">${x[1]}</button>`).join('') + '</div>'); },
+  openset(d) { tick(); openSet(d.k); }, gofilters() { pick('filters'); }, gochart() { $('chart').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  async upset() { tick(); U.on = !U.on; repaint(); await ask('updSet', { on: U.on }); loadUpd(); },
+  async upnow() { tick(); upMsg = { st: 1, p: 0, t: 'Đang kiểm tra…' }; repaint(); await ask('updNow'); },
+  async upperm() { tick(); closeSheet(); await ask('updPerm'); },
+  async uplater() { closeSheet(); await ask('updAsked'); },
   async pause(d) { tick(); closeSheet(); await ask('pause', { min: +d.m }); poll(); },
   async resume() { tick(); await ask('pause', { min: 0 }); poll(); },
   range(d) { range = d.r; picked = -1; chart(); },
@@ -339,12 +396,12 @@ const A = {
   async rulemiss(d) { tick(); await ask('addRule', { kind: 'deny', domain: d.d }); setTimeout(() => A.score(), 500); },
   async hidden() {
     const [h, s] = await Promise.all([ask('hidden'), ask('sites')]), row = (t, sub, act, k, v) => `<div class="row"><span class="t"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><button class="x" data-act="${act}" data-${k}="${esc(v)}" aria-label="Bỏ ${esc(t)}">${X}</button></div>`;
-    openPage('hidden', 'Đã chọn trong trang', (s.length ? '<h2 style="padding-top:0">Trang đã tắt chặn</h2><div class="card">' + s.map(x => row(x, '', 'filtersite', 's', x)).join('') + '</div>' : '') + (h.length ? '<h2>Phần đã ẩn</h2><div class="card">' + h.map(x => { const i = x.indexOf('##'); return row(x.slice(0, i), x.slice(i + 2), 'unhide', 'r', x); }).join('') + '</div>' : '') + (!s.length && !h.length ? '<div class="empty"><b>Chưa có gì ở đây</b>Trong trình duyệt, chạm vào hình khiên để tắt chặn cho một trang hoặc ẩn một phần của trang.</div>' : ''));
+    openPage('hidden', 'Đã chọn trong trang', (s.length ? '<h2 style="padding-top:0">Trang đã tắt chặn</h2><div class="card">' + s.map(x => row(x, '', 'filtersite', 's', x)).join('') + '</div>' : '') + (h.length ? '<h2>Phần đã ẩn</h2><div class="card">' + h.map(x => { const i = x.indexOf('##'); return row(x.slice(0, i), x.slice(i + 2), 'unhide', 'r', x); }).join('') + '</div>' : '') + (!s.length && !h.length ? '<div class="empty"><b>Chưa có gì ở đây</b>Trong trình duyệt, chạm vào hình khiên để tắt chặn cho một trang hoặc ẩn một phần của trang.</div>' : ''), 'web');
   },
   async unhide(d) { await ask('unhide', { rule: d.r }); A.hidden(); }, async filtersite(d) { await ask('filterSite', { site: d.s }); A.hidden(); },
-  async diag() { const r = await ask('diag'); openPage('diag', 'Thông tin chẩn đoán', `<button class="btn main" style="width:100%;margin-bottom:12px" data-act="copydiag">Sao chép</button><div class="card diag" id="diagtext">${esc(r.text)}</div>`); },
+  async diag() { const r = await ask('diag'); openPage('diag', 'Thông tin chẩn đoán', `<button class="btn main" style="width:100%;margin-bottom:12px" data-act="copydiag">Sao chép</button><div class="card diag" id="diagtext">${esc(r.text)}</div>`, 'trogiup'); },
   async copydiag() { await ask('copy', { text: $('diagtext').textContent }); toast('Đã sao chép'); },
-  async services() { [V, Q, C] = await Promise.all([ask('services'), ask('times'), ask('settings')]); openPage('services', 'Chặn ứng dụng và trang', servicesHtml()); },
+  async services() { [V, Q, C] = await Promise.all([ask('services'), ask('times'), ask('settings')]); openPage('services', 'Chặn ứng dụng và trang', servicesHtml(), 'family'); },
   async service(d) { tick(); V.find(x => x.id === d.id).mode = +d.m; put($('pagebody'), servicesHtml()); await ask('setService', { id: d.id, mode: +d.m }); },
   day(d) { tick(); const n = Q.days ^ 1 << +d.i; if (!n) { toast('Chọn ít nhất một ngày'); return; } Q.days = n; saveTimes(); },
   key(d) { pinKey(d.n); }, pincancel() { pinEnd(false); },
@@ -377,7 +434,7 @@ const A = {
   back() { closePage(); }, closesheet() { closeSheet(); }, none() {}
 };
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab]'); if (t) { if (t.dataset.tab !== tab) tick(); go(t.dataset.tab); return; }
+  const t = e.target.closest('[data-tab]'); if (t) { if (e.detail === 0 || !dock.handled(e)) pick(t.dataset.tab); return; }
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) A[b.dataset.act](b.dataset, b);
 });
 document.addEventListener('submit', async e => {
@@ -406,10 +463,60 @@ document.addEventListener('change', e => { if (e.target.id !== 'tf' && e.target.
 window.__intent = w => { if (w === 'fix') A.fix(); else if (w === 'stop') { go('home'); if (S.on) A.toggle(); } else if (w === 'pause') { go('home'); A.pause({ m: 5 }); } else if (w === 'log') go('log'); };
 document.addEventListener('input', e => { if (e.target.id === 'q') logTab(); if (e.target.id === 'appq') appList(); });
 
+const TABS = ['home', 'log', 'filters', 'settings'];
+const pick = t => { if (t !== tab) { tick(); go(t); } else $(t).scrollTo({ top: 0, behavior: 'smooth' }); };
+/* Dock kính lỏng: giọt kính nở ra khi chạm, kéo theo ngón tay, chữ chỉ đổi màu ở phần nằm trong giọt. */
+const dock = (() => {
+  const el = $('dock'), drop = $('drop'), base = $('base'), lit = $('lit'), N = TABS.length, EDGE = 7, GAP = 3.5;
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const sp = (k, z) => ({ v: 0, t: 0, s: 0, k, z });
+  const x = sp(620, .86), p = sp(620, 1), gx = sp(300, .62), gy = sp(300, .56), all = [x, p, gx, gy];
+  const step = (a, dt) => { for (let n = Math.ceil(dt / .004), h = dt / n; n--;) { a.s += (a.k * (a.t - a.v) - 2 * a.z * Math.sqrt(a.k) * a.s) * h; a.v += a.s * h; } };
+  let sq = 0, touch = false, drag = false, sx = 0, over = 0, last = 0, raf = 0, W = 0, H = 0, taken = 0;
+  const cell = () => (W - 2 * EDGE) / N;
+  const grow = on => { p.t = gx.t = gy.t = on && !still.matches ? 1 : 0; };
+  function draw() {
+    const c = cell(), P = Math.max(0, Math.min(1, p.v)), k = 1 + 13 / W * Math.max(0, gx.v);
+    const w = (c + 2 * (EDGE - GAP) + 22 * gx.v) / (1 - sq), h = (H - 2 * GAP + 15 * gy.v) * (1 - sq * .5), l = EDGE + c * (x.v + .5) - w / 2, t = (H - h) / 2, r = Math.min(w, h) / 2;
+    el.style.transform = P > .001 || k !== 1 ? `scale(${k.toFixed(4)})` : 'none';
+    drop.style.cssText = `width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;transform:translate(${l.toFixed(2)}px,${t.toFixed(2)}px);--p:${P.toFixed(3)}`;
+    const path = `M${(l + r).toFixed(1)} ${t.toFixed(1)}h${(w - 2 * r).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 0 ${(2 * r).toFixed(1)}h${(2 * r - w).toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 0 ${(-2 * r).toFixed(1)}z`;
+    lit.style.clipPath = `path("${path}")`;
+    base.style.clipPath = `path(evenodd,"M-20 -20H${W + 20}V${H + 20}H-20Z${path}")`;
+  }
+  function frame(now) {
+    raf = 0;
+    const dt = last ? Math.min(.034, Math.max(.001, (now - last) / 1000)) : .008; last = now;
+    if (!touch && Math.abs(x.v - x.t) < .12) grow(false);
+    all.forEach(a => step(a, dt));
+    sq += (Math.max(-.34, Math.min(.18, x.s * .055)) - sq) * (1 - Math.exp(-dt * 22));
+    if (all.every(a => Math.abs(a.v - a.t) < .001 && Math.abs(a.s) < .02) && Math.abs(sq) < .002) { all.forEach(a => { a.v = a.t; a.s = 0; }); sq = 0; last = 0; draw(); } else { draw(); kick(); }
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function size() { const w = el.offsetWidth, h = el.offsetHeight; if (!w || (w === W && h === H)) return; W = w; H = h; draw(); }
+  const at = e => Math.max(0, Math.min(N - 1, (e.clientX - el.getBoundingClientRect().left - EDGE) / cell() - .5));
+  el.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button) return;
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    touch = true; drag = false; sx = e.clientX; over = Math.round(at(e)); x.t = over; grow(true); kick();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!touch) return; if (!drag && Math.abs(e.clientX - sx) > 8) drag = true;
+    if (drag) { x.t = at(e); const o = Math.round(x.t); if (o !== over) { over = o; tick(); } kick(); }
+  });
+  el.addEventListener('pointerup', e => { if (!touch) return; touch = false; const i = Math.round(at(e)); x.t = i; taken = performance.now(); kick(); if (!drag || TABS[i] !== tab) pick(TABS[i]); });
+  el.addEventListener('pointercancel', () => { touch = false; x.t = TABS.indexOf(tab); kick(); });
+  addEventListener('resize', size);
+  return {
+    to(i) { size(); if (x.t === i && !touch && x.v === i) return; if (!W || still.matches || !last && document.hidden) { x.v = x.t = i; draw(); return; } if (x.t !== i) grow(true); x.t = i; kick(); },
+    handled: () => performance.now() - taken < 400, size
+  };
+})();
+
 function go(t) {
   tab = t;
-  const names = ['home', 'log', 'filters', 'settings'];
-  names.forEach((n, i) => { $(n).classList.toggle('on', n === t); if (n === t) $('pill').style.transform = `translateX(${i * 100}%)`; });
+  const names = TABS;
+  names.forEach((n, i) => { $(n).classList.toggle('on', n === t); if (n === t) dock.to(i); });
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if (t === 'home') { home(); ring.wake(); }
   if (t === 'log') { logv = -1; logTab(); }
@@ -439,3 +546,4 @@ ring.jump(S.on && !isPaused());
 __theme(B0.dark);
 go('home');
 if (B0.ask) __intent(B0.ask);
+loadUpd().then(u => { if (u && u.ask && !B0.ask) sheet(`<div class="ask">${I(IC.up)}</div><h3>Để Lặng tự lên bản mới</h3><p>Bật “Cho phép cài ứng dụng từ nguồn này” một lần. Từ đó Lặng tự tải và tự cài bản mới khi bạn không dùng máy, không mất dữ liệu.</p><div class="stack"><button class="btn main" data-act="upperm">Mở cài đặt</button><button class="btn" data-act="uplater">Để sau</button></div>`); });

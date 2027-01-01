@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SDK=${SDK:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 RES=${RES:-/usr/share/android-framework-res/framework-res.apk}
-CODE=${CODE:-4}; NAME=${NAME:-2.2}
+CODE=${CODE:-100}; NAME=${NAME:-3.0}
 KEY=${KEY:-signing/lang.p12}; PASS=${PASS:-$(cat signing/password.txt)}
 B=build; M=app/src/main
 rm -rf $B; mkdir -p $B/stub $B/cls $B/gen $M/assets

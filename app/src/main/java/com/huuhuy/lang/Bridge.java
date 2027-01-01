@@ -169,6 +169,27 @@ public final class Bridge {
             case "browser":
                 a.startActivity(new Intent(a, BrowserActivity.class));
                 return null;
+            case "upd":
+                return new JSONObject().put("on", AutoUpdate.enabled(a)).put("can", AutoUpdate.canInstall(a)).put("ask", AutoUpdate.shouldAsk(a))
+                        .put("status", AutoUpdate.status(a)).put("ver", AutoUpdate.version(a)).put("notes", AutoUpdate.notes(a));
+            case "updSet":
+                AutoUpdate.setEnabled(a, p.getBoolean("on"));
+                return null;
+            case "updAsked":
+                AutoUpdate.markAsked(a);
+                return null;
+            case "updPerm":
+                AutoUpdate.markAsked(a);
+                AutoUpdate.openPermission(a);
+                return null;
+            case "updNow":
+                AutoUpdate.checkNow(a, new AutoUpdate.Listener() {
+                    @Override
+                    public void onState(int state, int percent, String text) {
+                        a.js("__upd(" + state + "," + percent + "," + JSONObject.quote(text) + ")");
+                    }
+                });
+                return null;
             case "diag":
                 return new JSONObject().put("text", diag());
             case "services": {

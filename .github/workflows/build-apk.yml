@@ -1,0 +1,60 @@
+name: Build Lặng APK
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ '**.md' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Mỗi lần đổi mã trên main là một bản phát hành: ứng dụng trên máy tự thấy và tự cập nhật.
+concurrency:
+  group: phat-hanh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài công cụ dựng
+        run: sudo apt-get update -q && sudo apt-get install -y -q openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java android-framework-res
+
+      - name: Đọc khóa ký
+        id: khoa
+        env:
+          KHOA_KY: ${{ secrets.KHOA_KY }}
+        run: |
+          python3 tools/khoa.py
+          mkdir -p signing
+          if [ -f "$RUNNER_TEMP/khoa.env" ]; then
+            . "$RUNNER_TEMP/khoa.env"
+            cp "$KHOA_TEP" signing/lang.p12; printf '%s' "$KHOA_MAT_KHAU" > signing/password.txt
+            echo "co=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Chưa có secret KHOA_KY nên bản này chỉ dựng thử, chưa phát hành. Thêm ở Settings > Secrets and variables > Actions rồi chạy lại."
+            printf '%s' dungthu123 > signing/password.txt
+            keytool -genkeypair -keystore signing/lang.p12 -storetype PKCS12 -storepass dungthu123 -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Dung thu"
+          fi
+
+      - name: Dựng APK
+        run: |
+          export PATH=/usr/bin:$PATH
+          CODE=$((100 + GITHUB_RUN_NUMBER)) NAME=3.0.$GITHUB_RUN_NUMBER ./build.sh
+
+      - uses: actions/upload-artifact@v4
+        if: steps.khoa.outputs.co == '1'
+        with:
+          name: Lang-APK
+          path: build/Lang-3.0.*.apk
+
+      - name: Phát hành để ứng dụng tự cập nhật
+        if: steps.khoa.outputs.co == '1' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/phat-hanh.sh build/Lang-3.0.$GITHUB_RUN_NUMBER.apk Lang "${{ vars.KHOA_SHA256 }}"
