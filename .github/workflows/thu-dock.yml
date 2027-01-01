@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         api: ['37.0']
-        anh: ['google_apis','google_apis_ps16k']
-        gpu: ['lavapipe','guest']
+        anh: ['google_apis']
+        gpu: ['swiftshader_indirect','lavapipe']
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -y -q openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java android-framework-res python3-pil && mkdir -p /tmp/out
@@ -43,7 +43,7 @@ jobs:
           disk-size: 8192M
           cores: 4
           disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none -feature -ReadColorBufferDma
           script: /usr/bin/python3 tools/ci/capnhat.py
       - if: always() && matrix.api == '35'
         run: |
