@@ -74,6 +74,7 @@ h2.hour{font-weight:500}
 .stats small{display:block;font-size:13.5px;color:var(--sub);margin-top:1px}
 .bars i{background:var(--track)}
 .level p{padding:0 2px}
+#webcard{margin-bottom:12px}
 /* dock, trang con, bảng */
 .dock{height:66px;width:min(410px,calc(100vw - 104px));left:max(14px,calc((100vw - 490px)/2))}
 .orb{width:66px;height:66px;right:max(14px,calc((100vw - 490px)/2));background:var(--main);box-shadow:var(--msh);color:#fff}

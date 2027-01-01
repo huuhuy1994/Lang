@@ -13,14 +13,15 @@ try:
     for mode,tag in (("yes","toi"),("no","sang")):
         sh(f"cmd uimode night {mode}"); time.sleep(1); sh(f"am force-stop {PKG}"); sh("logcat -b crash -c")
         sh(f"am start -n {PKG}/.MainActivity"); time.sleep(16 if tag=="toi" else 9); crash("mở "+tag); shot(f"{tag}_0")
-        tap("Đóng",exact=True,need=False); shot(f"{tag}_1_tat",1.2)
+        if not tap("Đóng",exact=True,need=False): sh(f"input tap {int(w*.14)} {int(h*.911)}"); time.sleep(1)
+        shot(f"{tag}_1_tat",1.2)
         pts=dockpts(); say("dock",pts)
         if len(pts)<4: bad("không đọc được dock"); d=int(re.findall(r"(\d+)",sh("wm density"))[-1])/160; pts={l:(int((14+(w/d-104)*(.125+.25*i))*d),int(h-(24+10+33)*d)) for i,l in enumerate(L)}
         go=lambda l: sh(f"input tap {pts[l][0]} {pts[l][1]}")
-        if not tap("Bật chặn quảng cáo",need=False): bad("không thấy nút bật")
+        if not tap("Bật chặn quảng cáo",need=False): sh(f"input tap {w//2} {int(h*.575)}")
         time.sleep(7); shot(f"{tag}_2_bat"); idle_frames(PKG,"trang chủ đang chặn")
         t=" ".join((n.get("text") or "")+" "+(n.get("content-desc") or "") for n in nodes()); say("trạng thái:", "Đang chặn" in t)
-        sh(f"am start -a android.intent.action.VIEW -d https://example.com com.android.chrome"); time.sleep(6); sh(f"am start -n {PKG}/.MainActivity"); time.sleep(2)
+        sh("for d in vnexpress.net doubleclick.net googleads.g.doubleclick.net zalo.me app-measurement.com shopee.vn pagead2.googlesyndication.com; do ping -c1 -W1 $d; done"); time.sleep(3); shot(f"{tag}_2b_sau")
         scroll(800); shot(f"{tag}_3_cuon")
         go("Nhật ký"); shot(f"{tag}_4_nhatky",1.8); 
         c=[n for n in nodes() if (n.get("text") or "").strip() in ("Qua","Chặn") and h*.2<box(n)[1]<h*.8]

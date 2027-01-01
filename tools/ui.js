@@ -112,6 +112,9 @@ const ring = (() => {
   }
   function frame(t) {
     raf = 0;
+    // Bảng hoặc trang khác đang che thì vòng đứng yên; 30 khung mỗi giây là đủ, không vẽ theo nhịp 120 Hz
+    if (sheetOn || page || !visible || tab !== 'home') return;
+    if (t - last < 28 && t > last) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(50, t - last || 16); last = t;
     level += (goal - level) * (1 - Math.exp(-dt / 260));
     if (Math.abs(goal - level) < .004) level = goal;
@@ -119,9 +122,9 @@ const ring = (() => {
     const k = Math.exp(-dt / 210);
     for (let i = 0; i < N; i++) { h[i] *= k; hot[i] *= k; if (h[i] < .004) h[i] = hot[i] = 0; else busy = true; }
     draw(t);
-    if (busy && visible && tab === 'home' && !still) raf = requestAnimationFrame(frame);
+    if (busy && !still) raf = requestAnimationFrame(frame);
   }
-  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const wake = () => { if (!raf) { last = performance.now() - 30; raf = requestAnimationFrame(frame); } };
   return {
     set(on) { const v = on ? 0 : 1; if (v !== goal) { goal = v; if (still) level = v; wake(); } },
     jump(on) { goal = level = on ? 0 : 1; },
@@ -314,9 +317,9 @@ let page = null, parent = null, sheetOn = false;
 const PBAR = { dns: ['ping', 'Đo tốc độ', () => Object.values(ping).includes(0)], score: ['score', 'Kiểm tra lại'] };
 function pbar() { const b = PBAR[page], e = $('pbar'); e.hidden = !b; if (b) put(e, `<button data-act="back" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="btn" data-act="${b[0]}" ${b[2] && b[2]() ? 'disabled' : ''}><svg viewBox="0 0 24 24">${IC.score}</svg>${b[1]}</button>`); }
 function openPage(name, title, html, up) { page = name; setTimeout(pbar); parent = up || null; $('pagetitle').textContent = title; $('pagebody').__h = null; put($('pagebody'), html); $('page').scrollTop = 0; $('page').classList.add('on'); }
-function closePage() { if (page === 'apps') ask('applyExcluded').then(loadSettings); if (parent) { const k = parent; openSet(k); refresh(); return; } page = null; $('page').classList.remove('on'); refresh(); }
+function closePage() { if (page === 'apps') ask('applyExcluded').then(loadSettings); if (parent) { const k = parent; openSet(k); refresh(); return; } page = null; $('page').classList.remove('on'); ring.wake(); refresh(); }
 function sheet(html) { sheetOn = true; $('sheet').__h = null; put($('sheet'), html); $('sheet').classList.add('on'); $('scrim').classList.add('on'); }
-function closeSheet() { sheetOn = false; if (document.activeElement) document.activeElement.blur(); $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeSheet() { sheetOn = false; if (document.activeElement) document.activeElement.blur(); $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); ring.wake(); }
 window.__back = () => { if (pinDone) { pinEnd(false); return true; } if (sheetOn) { closeSheet(); return true; } if (page) { closePage(); return true; } if (tab !== 'home') { go('home'); return true; } return false; };
 
 function rulePage(k) {
