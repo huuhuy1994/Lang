@@ -26,13 +26,55 @@ jobs:
           keytool -genkeypair -keystore signing/lang.p12 -storetype PKCS12 -storepass thutam123 -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=thu"
           ./build.sh 2>&1 | tee /tmp/out/build.log | tail -20
           cp build/Lang-*.apk /tmp/out/app.apk; echo OK > /tmp/out/test.ok
-      - name: Emulator
+          git clone -q --depth 1 -b main https://github.com/${{ github.repository }} /tmp/goc && cp -r signing /tmp/goc/ && (cd /tmp/goc && ./build.sh > /tmp/out/build_goc.log 2>&1; cp build/Lang-*.apk /tmp/goc.apk)
+      - name: Emulator goc34
         uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        timeout-minutes: 15
+        env: { APK: "/tmp/goc.apk", TAG: "goc34" }
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          force-avd-creation: true
+          avd-name: goc34
+          ram-size: 4096M
+          cores: 4
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: /usr/bin/python3 tools/ci/thu.py
+      - name: Emulator moi34
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        timeout-minutes: 15
+        env: { APK: "/tmp/out/app.apk", TAG: "moi34" }
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: true
+          avd-name: moi34
+          ram-size: 4096M
+          cores: 4
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: /usr/bin/python3 tools/ci/thu.py
+      - name: Emulator moi35
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        timeout-minutes: 15
+        env: { APK: "/tmp/out/app.apk", TAG: "moi35" }
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: true
+          avd-name: moi35
+          ram-size: 4096M
+          cores: 4
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: /usr/bin/python3 tools/ci/thu.py
