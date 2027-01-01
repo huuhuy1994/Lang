@@ -1,6 +1,6 @@
 import os, subprocess
 from drv import *
-PKG="com.huuhuy.lang"; APK=os.environ["APK"]; TAG=os.environ["TAG"]
+PKG="com.huuhuy.lang"; APK="/tmp/out/app.apk"; TAG="moi"
 def cpu():
     p=sh("top -b -n 2 -d 2 -o PID,%CPU,ARGS | grep -E 'lang|surfaceflinger|composer' | tail -5"); return " | ".join(x.strip()[:60] for x in p.splitlines())
 def frames(t):
