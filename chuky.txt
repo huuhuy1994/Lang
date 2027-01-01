@@ -1,0 +1,3 @@
+V3.0 Signer: certificate SHA-256 digest: 2c16d7d2ec3374a5dbba8043ffd535d6d29a56570537aca6bf8724dee86d64b5
+package: name='com.huuhuy.lang' versionCode='100' versionName='3.0.1' platformBuildVersionName='13.0.0' platformBuildVersionCode='33' compileSdkVersion='33' compileSdkVersionCodename='13.0.0'
+application-label:'Lặng'
