@@ -21,7 +21,7 @@ for i in range(60):  # chờ máy khởi động hẳn rồi yên 25 giây
     time.sleep(5)
 time.sleep(25)
 for i in range(8):
-    say(adb("install","-g",A,t=300).strip()[-60:])
+    o=adb("install","-g",A,t=300).strip(); say(o[:420].replace("\n"," / "))
     if ver()==str(NEW-1): break
     time.sleep(15)
 say("bản đang cài", ver())
