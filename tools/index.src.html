@@ -209,11 +209,9 @@ html[data-dark="1"] .level .seg button[aria-pressed=true]{background:var(--calm)
 /* Thanh điều hướng */
 .dock{position:fixed;z-index:10;left:50%;bottom:calc(var(--bot) + 10px);width:min(400px,calc(100vw - 32px));height:62px;margin-left:calc(min(400px,100vw - 32px)/-2);touch-action:none;will-change:transform}
 .dock>*{position:absolute}
-.dock .glass{inset:0;border-radius:31px;background:var(--dock);-webkit-backdrop-filter:blur(11px) saturate(1.5);backdrop-filter:blur(11px) saturate(1.5);box-shadow:0 8px 26px var(--shade),inset 0 0 9px rgba(255,255,255,.07)}
-.dock .rim{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.dock .rim rect{width:calc(100% - 1px);height:calc(100% - 1px)}
-.dock .drop .rim{opacity:var(--p)}
+.dock .glass{inset:0;border-radius:31px;background:var(--dock);-webkit-backdrop-filter:blur(11px) saturate(1.5);backdrop-filter:blur(11px) saturate(1.5);box-shadow:0 8px 26px var(--shade),inset 0 0 0 .7px var(--rim2),inset 1px 1px .8px -.2px var(--rim),inset -1px -1px .8px -.2px var(--rim3),inset 0 0 9px rgba(255,255,255,.07)}
 .dock .drop{--p:0;left:0;top:0;border-radius:99px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,calc(.16*var(--p)))}
+.dock .drop::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:var(--p);box-shadow:inset 0 0 0 .8px var(--lensrim),inset 1.2px 1.2px 1px -.2px rgba(255,255,255,.95),inset -1.2px -1.2px 1px -.2px rgba(255,255,255,.75)}
 .dock .drop::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--pill);opacity:calc(1 - var(--p))}
 .dock .set{inset:0;display:flex;padding:0 7px}
 .dock .lit{pointer-events:none;color:var(--calm)}
@@ -249,8 +247,7 @@ html[data-dark="1"] .level .seg button[aria-pressed=true]{background:var(--calm)
 <section class="view" id="filters"><h1>Bộ lọc</h1><div id="filterbody"></div></section>
 <section class="view" id="settings"><h1>Cài đặt</h1><div id="setbody"></div></section>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rimA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--rim)"/><stop offset=".38" style="stop-color:var(--rim2)"/><stop offset=".66" style="stop-color:var(--rim2)"/><stop offset="1" style="stop-color:var(--rim3)"/></linearGradient><linearGradient id="rimB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" style="stop-color:var(--lensrim)"/><stop offset=".64" style="stop-color:var(--lensrim)"/><stop offset="1" stop-color="#fff" stop-opacity=".75"/></linearGradient></defs></svg>
-<nav class="dock" id="dock" aria-label="Các mục chính"><div class="glass"><svg class="rim" aria-hidden="true"><rect x=".5" y=".5" rx="30.5" fill="none" stroke="url(#rimA)" stroke-width="1"/></svg></div><div class="drop" id="drop"><svg class="rim" aria-hidden="true"><rect x=".5" y=".5" rx="30.5" fill="none" stroke="url(#rimB)" stroke-width="1"/></svg></div>
+<nav class="dock" id="dock" aria-label="Các mục chính"><div class="glass"></div><div class="drop" id="drop"></div>
   <div class="set" id="base" aria-hidden="true">
     <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg>Chặn</span>
     <span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg>Nhật ký</span>

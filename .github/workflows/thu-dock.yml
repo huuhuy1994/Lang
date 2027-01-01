@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [moi1, moi2, moi3, khongvien]
+        v: [moi1, moi2, moi3, chidock, chigiot]
         api: [35]
         include: [{v: moi4, api: 34}, {v: moi5, api: 36}]
     steps:
