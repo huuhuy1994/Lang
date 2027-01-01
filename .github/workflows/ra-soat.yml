@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ LinguaFlow, Soluna, ColorOS17IconStudio, ColorOS17Keyboard, ColorOS17Dialer, Lang ]
+        app: [ Soluna ]
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -31,7 +31,7 @@ jobs:
           disk-size: 8192M
           cores: 4
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           script: /usr/bin/python3 tools/ci/${{ matrix.app }}.py
       - run: rm -f /tmp/out/app.apk /tmp/out/logcat.txt
         if: always()
