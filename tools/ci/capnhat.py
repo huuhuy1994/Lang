@@ -49,7 +49,7 @@ for i in range(24):
 say("TỰ LÊN BẢN MỚI:", "ĐẠT" if ok else "CHƯA", ver(), prefs()); say("lượt tải:", hits)
 if VPN: time.sleep(12); say("VPN sau khi cập nhật:", "BẬT LẠI" if "UP" in sh("ip addr show tun0") else "TẮT")
 if not ok:
-    for l in sh("logcat -d -b all | grep -E 'FATAL EXCEPTION|IN SYSTEM PROCESS|Watchdog|lowmemorykiller|DEBUG   :|ActivityManager: Process system|Fatal signal' | tail -45").splitlines(): print("SYS",l[:230])
+    for l in sh("logcat -d -b all | grep -E 'FATAL EXCEPTION|IN SYSTEM PROCESS|Fatal signal|Abort message|WATCHDOG KILLING' | tail -8").splitlines(): print("SYS",l[:230])
     for l in sh("logcat -d | grep -iE 'PackageInstaller|AutoUpdate|"+PKG+"|JobScheduler' | tail -40").splitlines(): print("LOG",l[:220])
     say(sh("dumpsys activity activities | grep -m2 -E 'topResumed|ResumedActivity'")); subprocess.run("adb exec-out screencap -p > /tmp/out/hong.png",shell=True)
 sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(2); say("mở:", mo(), "| system_server:", sh("pidof system_server").strip()); time.sleep(12); say("mở lại:", "có" if sh(f"pidof {PKG}").strip() else "KHÔNG", "| văng:", "có" if "FATAL" in sh("logcat -d -b crash") else "không"); subprocess.run("adb exec-out screencap -p > /tmp/out/sau.png",shell=True)
