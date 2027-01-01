@@ -433,7 +433,7 @@ const dock = (() => {
     if (!touch && Math.abs(x.v - x.t) < .12) grow(false);
     all.forEach(a => step(a, dt));
     sq += (Math.max(-.34, Math.min(.18, x.s * .055)) - sq) * (1 - Math.exp(-dt * 22));
-    if (!touch && all.every(a => Math.abs(a.v - a.t) < .001 && Math.abs(a.s) < .02) && Math.abs(sq) < .002) { all.forEach(a => { a.v = a.t; a.s = 0; }); sq = 0; last = 0; draw(); } else { draw(); kick(); }
+    if (all.every(a => Math.abs(a.v - a.t) < .001 && Math.abs(a.s) < .02) && Math.abs(sq) < .002) { all.forEach(a => { a.v = a.t; a.s = 0; }); sq = 0; last = 0; draw(); } else { draw(); kick(); }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   /* Bản đồ dịch điểm ảnh ở mép: kênh đỏ dịch ngang, kênh lục dịch dọc.

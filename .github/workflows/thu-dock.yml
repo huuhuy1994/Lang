@@ -10,77 +10,36 @@ concurrency:
 jobs:
   thu:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [goc, moi, khongcat, khongmo, khongvien, khongbong]
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -y -q openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java android-framework-res python3-pil && mkdir -p /tmp/out
-      - name: KVM
-        run: |
+      - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Build
         run: |
-          set -o pipefail
           export PATH=/usr/bin:$PATH
+          cp tools/ci/*.py /tmp/; [ ${{ matrix.v }} = goc ] && git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD
+          python3 /tmp/bienthe.py ${{ matrix.v }}
           mkdir -p signing && echo thutam123 > signing/password.txt
           keytool -genkeypair -keystore signing/lang.p12 -storetype PKCS12 -storepass thutam123 -alias thu -keyalg RSA -keysize 2048 -validity 30 -dname "CN=thu"
-          ./build.sh 2>&1 | tee /tmp/out/build.log | tail -20
-          cp build/Lang-*.apk /tmp/out/app.apk; echo OK > /tmp/out/test.ok
-          git clone -q --depth 1 -b main https://github.com/${{ github.repository }} /tmp/goc && cp -r signing /tmp/goc/ && (cd /tmp/goc && ./build.sh > /tmp/out/build_goc.log 2>&1; cp build/Lang-*.apk /tmp/goc.apk)
-      - name: Emulator goc34
-        uses: reactivecircus/android-emulator-runner@v2
+          ./build.sh 2>&1 | tail -3; cp build/Lang-*.apk /tmp/out/app.apk
+      - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         timeout-minutes: 15
-        env: { APK: "/tmp/goc.apk", TAG: "goc34" }
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          force-avd-creation: true
-          avd-name: goc34
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: /usr/bin/python3 tools/ci/thu.py
-      - name: Emulator moi34
-        uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
-        timeout-minutes: 15
-        env: { APK: "/tmp/out/app.apk", TAG: "moi34" }
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          force-avd-creation: true
-          avd-name: moi34
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: /usr/bin/python3 tools/ci/thu.py
-      - name: Emulator moi35
-        uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
-        timeout-minutes: 15
-        env: { APK: "/tmp/out/app.apk", TAG: "moi35" }
+        env: { TAG: "${{ matrix.v }}" }
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          force-avd-creation: true
-          avd-name: moi35
           ram-size: 4096M
           cores: 4
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: /usr/bin/python3 tools/ci/thu.py
-      - name: Dua ket qua len nhanh tam
-        if: always()
-        run: |
-          cd /tmp/out && git init -q && git config user.name ci && git config user.email ci@users.noreply.github.com
-          git checkout -q -b claude/dock-ketqua && git add -A && git commit -qm "ket qua ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/dock-ketqua
+          script: /usr/bin/python3 /tmp/ep.py
