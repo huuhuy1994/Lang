@@ -12,6 +12,7 @@ const TICK = '<svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/
 
 const I = (d, k) => `<span class="oi ${k || ''}"><svg viewBox="0 0 24 24">${d}</svg></span>`;
 const IC = {
+  app: '<rect x="4.500" y="4.500" width="15" height="15" rx="4"/><path d="M9 10v.01M15 10v.01M9 14.500h6"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', edit: '<path d="M4.500 19.500 5.500 15 16 4.500a2 2 0 0 1 3 3L8.500 18.500z"/>', power: '<path d="M12 4v8"/><path d="M7.200 7.200a6.800 6.800 0 1 0 9.600 0"/>',
   web: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.700 5.300 3.700 8.500s-1.100 6-3.700 8.500c-2.600-2.500-3.700-5.300-3.700-8.500s1.100-6 3.700-8.500z"/>',
   fix: '<path d="M14.800 5.200a4.300 4.300 0 0 0-4.900 5.700l-5.300 5.300a2.300 2.300 0 0 0 3.200 3.200l5.300-5.300a4.300 4.300 0 0 0 5.700-4.900l-2.600 2.600-2.900-.700-.700-2.900z"/>',
   ads: '<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>',
@@ -27,7 +28,7 @@ const IC = {
   run: '<path d="M13 3.500 5.500 13.500H12l-1 7 7.500-10H12z"/>',
   filter: '<path d="M4 5h16l-6 7.500V19l-4-2v-4.500z"/>'
 };
-const tile = (act, attr, icon, kind, name, sub, big) => `<button class="tile" data-act="${act}" ${attr}>${I(icon, kind)}${big ? `<span class="big">${big}</span>` : ''}<span class="t"><b>${name}</b><small>${sub}</small></span></button>`;
+const tile = (act, attr, icon, kind, name, sub, big) => `<button class="row ic" data-act="${act}" ${attr}>${I(icon, kind)}<span class="t"><b>${name}</b><small>${sub}</small></span>${big ? `<span class="v big">${big}</span>` : ''}${GO}</button>`;
 /* Thanh chọn có giọt kính trượt, cùng chất với dock. */
 const segMem = {};
 const seg = (key, act, items, cur, attr) => { const i = Math.max(0, items.findIndex(x => x[0] === cur)); return `<div class="seg" data-seg="${key}" data-i="${i}" style="--n:${items.length};--i:${segMem[key] === undefined ? i : segMem[key]}">${items.map(x => `<button data-act="${act}" ${attr(x[0])} aria-pressed="${x[0] === cur}">${x[1]}</button>`).join('')}</div>`; };
@@ -75,7 +76,7 @@ let toastT;
 function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 
 window.__insets = (t, b) => { const s = document.documentElement.style; s.setProperty('--top', Math.round(t) + 'px'); s.setProperty('--bot', Math.round(b) + 'px'); };
-window.__theme = d => { document.documentElement.dataset.dark = d ? 1 : 0; ring.paint(); };
+window.__theme = d => { document.documentElement.dataset.dark = d ? 1 : 0; KINH.theme(!!d); ring.paint(); };
 let visible = true;
 window.__visible = v => { visible = v; if (v) { poll(); ring.wake(); loadUpd(); } };
 
@@ -87,7 +88,7 @@ const ring = (() => {
   let level = 1, goal = 1, raf = 0, last = 0;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   let col = {};
-  function colors() { col = { calm: rgb(css('--calm')), noise: rgb(css('--noise')), sub: rgb(css('--track')) }; }
+  function colors() { col = { calm: rgb(css('--calm')), noise: rgb(css('--noise')), sub: rgb(css('--ring')) }; }
   const rgb = x => { x = x.replace('#', ''); if (x.length === 3) x = x.replace(/./g, '$&$&'); return [0, 2, 4].map(i => parseInt(x.substr(i, 2), 16)); };
   const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)) + ')';
   function draw(t) {
@@ -96,13 +97,14 @@ const ring = (() => {
     if (cv.width !== Math.round(w * d)) cv.width = cv.height = Math.round(w * d);
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, w, w);
-    const c = w / 2, base = w * .385, amp = w * .098;
+    const c = w / 2, base = w * .385, amp = w * .108;
     g.lineCap = 'round';
     g.lineWidth = Math.max(2.5, w * .0125);
     for (let i = 0; i < N; i++) {
       const a = i / N * Math.PI * 2 - Math.PI / 2, s = seed[i];
       const n = .5 + .5 * Math.sin(t * .0031 + s) * Math.sin(t * .0019 + s * 1.7) + .28 * Math.sin(t * .0067 + s * 3);
-      const v = Math.max(0, Math.min(1, n)) * level + h[i];
+      const lull = .40 + .13 * Math.sin(a * 5 + 1) + .11 * Math.sin(a * 9 - .6) + .10 * Math.sin(s);
+      const v = Math.max(0, Math.min(1, n)) * level + lull * (1 - level) + h[i] * .6;
       const len = 1.5 + v * amp, x = Math.cos(a), y = Math.sin(a);
       g.strokeStyle = level > .02 ? mix(col.calm, col.noise, Math.max(level * .92, hot[i])) : hot[i] > .02 ? mix(col.calm, col.noise, hot[i]) : mix(col.calm, col.calm, 0);
       g.beginPath(); g.moveTo(c + x * (base - len * .45), c + y * (base - len * .45)); g.lineTo(c + x * (base + len), c + y * (base + len)); g.stroke();
@@ -110,6 +112,9 @@ const ring = (() => {
   }
   function frame(t) {
     raf = 0;
+    // Bảng hoặc trang khác đang che thì vòng đứng yên; 30 khung mỗi giây là đủ, không vẽ theo nhịp 120 Hz
+    if (sheetOn || page || !visible || tab !== 'home') return;
+    if (t - last < 28 && t > last) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(50, t - last || 16); last = t;
     level += (goal - level) * (1 - Math.exp(-dt / 260));
     if (Math.abs(goal - level) < .004) level = goal;
@@ -117,9 +122,9 @@ const ring = (() => {
     const k = Math.exp(-dt / 210);
     for (let i = 0; i < N; i++) { h[i] *= k; hot[i] *= k; if (h[i] < .004) h[i] = hot[i] = 0; else busy = true; }
     draw(t);
-    if (busy && visible && tab === 'home' && !still) raf = requestAnimationFrame(frame);
+    if (busy && !still) raf = requestAnimationFrame(frame);
   }
-  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const wake = () => { if (!raf) { last = performance.now() - 30; raf = requestAnimationFrame(frame); } };
   return {
     set(on) { const v = on ? 0 : 1; if (v !== goal) { goal = v; if (still) level = v; wake(); } },
     jump(on) { goal = level = on ? 0 : 1; },
@@ -130,6 +135,8 @@ const ring = (() => {
 
 /* ---------- trang chủ ---------- */
 let S = null, tab = 'home', range = 'day', picked = -1, shown = 0;
+/* Số lớn viết gọn để ba ô luôn vừa một hàng */
+const short = n => n < 10000 ? num(n) : n < 1e6 ? Math.round(n / 1000) + 'K' : (n / 1e6).toFixed(1).replace('.', ',') + 'Tr';
 const isPaused = () => S.on && S.paused > 0;
 
 function countTo(n) {
@@ -150,16 +157,16 @@ function home() {
   ring.set(on);
   countTo(S.blocked);
   $('countlabel').textContent = S.blocked ? 'lượt bị chặn hôm nay' : 'chưa chặn lượt nào hôm nay';
-  $('status').textContent = S.starting ? 'Đang bật' : p ? 'Tạm dừng' : on ? 'Đang chặn quảng cáo' : 'Đang tắt';
+  $('status').textContent = S.starting ? 'Đang bật' : p ? 'Tạm dừng' : on ? 'Đang chặn' : 'Đang tắt';
   $('dial').setAttribute('aria-label', S.on ? 'Tắt chặn quảng cáo' : 'Bật chặn quảng cáo');
   let sub;
   if (p) { const s = Math.ceil(S.paused / 1000); sub = 'Tự chặn lại sau ' + (s >= 60 ? Math.floor(s / 60) + ' phút ' + two(s % 60) + ' giây' : s + ' giây'); }
-  else if (on) sub = num(S.rules) + ' tên miền trong bộ lọc';
+  else if (on) sub = 'Quảng cáo và trình theo dõi bị chặn cả máy';
   else sub = S.starting ? '' : 'Quảng cáo và trình theo dõi đang đi qua tự do';
   $('substatus').textContent = sub;
   put($('acts'), S.starting ? '' : p ? '<button class="btn main" data-act="resume">Chặn lại ngay</button>'
     : on ? [[5, '5 phút'], [30, '30 phút'], [60, '1 giờ']].map((x, i) => `<button class="chip" data-act="pause" data-m="${x[0]}" aria-label="Tạm dừng ${x[1]}">${i ? '' : '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>'}${x[1]}</button>`).join('')
-    : '<button class="btn main" data-act="toggle">Bật chặn quảng cáo</button>');
+    : '<button class="btn main" data-act="toggle"><svg viewBox="0 0 24 24"><path d="M12 4v8"/><path d="M7.200 7.200a6.800 6.800 0 1 0 9.600 0"/></svg>Bật chặn quảng cáo</button>');
   const orb = $('orb'); orb.dataset.on = S.starting ? 'wait' : p ? 'pause' : on ? '1' : '0'; orb.setAttribute('aria-label', S.on ? 'Tắt chặn quảng cáo' : 'Bật chặn quảng cáo');
 
   let n = '';
@@ -168,9 +175,8 @@ function home() {
   if (S.on && S.dnsError) n += notice('Máy chủ DNS không trả lời. Kiểm tra mạng, hoặc chọn máy chủ khác trong tab Cài đặt.', '', '');
   put($('notices'), n);
   const T = S.ht.reduce((x, y) => x + y, 0), pct = T ? Math.round(S.hb.reduce((x, y) => x + y, 0) / T * 100) : 0;
-  put($('webcard'), `<button class="tile w hot" data-act="browser">${I(IC.web)}<span class="t"><b>Duyệt web không quảng cáo</b><small>${S.webTotal ? 'Đã chặn ' + num(S.webTotal) + ' lượt trong trang' : 'YouTube bản web, báo, phim, truyện'}</small></span>${GO}</button>`
-    + tile('gochart', '', IC.data, 'n', 'Quảng cáo và theo dõi', T ? 'trong ' + num(T) + ' truy vấn hôm nay' : 'Chưa có truy vấn hôm nay', pct + '%')
-    + (S.on ? tile('fix', '', IC.fix, '', 'Ứng dụng nào đang lỗi?', 'Tìm tên miền vừa bị chặn nhầm') : tile('gofilters', '', IC.filter, '', 'Bộ lọc', num(S.rules) + ' tên miền')));
+  put($('webcard'), `<div class="stats"><button data-act="gochart"><b>${pct}%</b><small>bị chặn</small></button><div><b>${short(T)}</b><small>truy vấn</small></div>${S.ms ? `<button data-act="godns"><b>${S.ms} ms</b><small>tra DNS</small></button>` : `<button data-act="gofilters"><b>${short(S.rules)}</b><small>tên miền</small></button>`}</div>
+  <div class="bento">${tile('browser', '', IC.web, '', 'Duyệt web không quảng cáo', S.webTotal ? 'Đã chặn ' + num(S.webTotal) + ' lượt trong trang' : 'YouTube bản web, báo, phim, truyện')}${S.on ? tile('fix', '', IC.fix, '', 'Ứng dụng nào đang lỗi?', 'Tìm tên miền vừa bị chặn nhầm') : ''}</div>`);
   chart();
   const top = S.top || [], max = top.length ? top[0].n : 1;
   put($('topbox'), top.length ? '<h2>Bị chặn nhiều nhất hôm nay</h2><div class="card" style="padding:8px 0">' + top.map(x =>
@@ -210,21 +216,26 @@ function logTab() {
       : S && S.on ? ['Chưa có truy vấn nào', 'Mở một trang web hoặc ứng dụng, tên miền sẽ hiện ở đây.'] : ['Nhật ký đang trống', 'Bật chặn quảng cáo ở tab Chặn để bắt đầu ghi.'];
     put($('loglist'), `<div class="empty"><b>${m[0]}</b>${m[1]}</div>`); return;
   }
-  const cell = r => `<button class="row ic" data-act="logrow" data-t="${r.t}" data-n="${esc(r.n)}"><span class="mark ${isB(r.c) ? 'b' : r.c === 1 ? 'a' : ''}">${isB(r.c) ? STOP : TICK}</span><span class="t"><b>${esc(r.n)}</b><small>${esc(r.al ? r.al + ', ' + low(why(r)) : why(r))}${r.k > 1 ? ', ' + r.k + ' lần' : ''}</small></span><span class="v">${clock(r.t, 1)}</span></button>`;
+  const cell = r => `<button class="row ic" data-act="logrow" data-t="${r.t}" data-n="${esc(r.n)}"><span class="mark ${isB(r.c) ? 'b' : r.c === 1 ? 'a' : ''}">${isB(r.c) ? STOP : TICK}</span><span class="t"><b>${esc(r.n)}</b><small>${esc((r.al ? r.al + ' · ' : isB(r.c) ? why(r) + ' · ' : '') + clock(r.t, 1))}${r.k > 1 ? ' · ' + r.k + ' lần' : ''}</small></span><span class="v ${isB(r.c) ? 'no' : 'yes'}">${isB(r.c) ? 'Chặn' : 'Qua'}</span></button>`;
   const by = []; rows.slice(0, 200).forEach(([r]) => { const h = new Date(r.t).getHours(), g = by[by.length - 1]; if (g && g.h === h) g.l.push(r); else by.push({ h, l: [r] }); });
   put($('loglist'), by.map(g => `<h2 class="hour"><span>${g.h} giờ</span><span>${g.l.filter(r => isB(r.c)).length} bị chặn</span></h2><div class="card">${g.l.map(cell).join('')}</div>`).join(''));
 }
+/* Thanh việc ở đáy bảng: đóng, việc chính, và một nút phụ */
+const COPY = '<rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M15 9V6.500A2.500 2.500 0 0 0 12.500 4h-6A2.500 2.500 0 0 0 4 6.500v6A2.500 2.500 0 0 0 6.500 15H9"/>';
+const sheetBar = (btn, extra) => `<div class="acts2"><div class="pill"><button data-act="closesheet" aria-label="Đóng">${X}</button>${btn}</div>${extra || ''}</div>`;
 function domainSheet(d, r) {
-  const b = r ? isB(r.c) : true;
-  sheet(`<h3>${esc(d)}</h3>` + (r ? `<p>${esc(why(r))}</p><dl>${r.al ? `<dt>Ứng dụng</dt><dd>${esc(r.al)}</dd>` : ''}<dt>Lúc</dt><dd>${clock(r.t, 1)}${r.k > 1 ? ', ' + r.k + ' lần' : ''}</dd><dt>Loại</dt><dd>${esc(r.q)}</dd>${r.ms ? `<dt>Trả lời sau</dt><dd>${r.ms} ms</dd>` : ''}</dl>` : '<p>Đang bị chặn. Nếu một trang hoặc ứng dụng chạy sai vì tên miền này, hãy cho phép nó.</p>')
-    + `<div class="stack">${r && r.c === 1 ? `<button class="btn" data-act="unrule" data-k="allow" data-d="${esc(d)}">Bỏ khỏi danh sách cho phép</button>` : r && r.c === 2 ? `<button class="btn soft" data-act="rule" data-k="allow" data-d="${esc(d)}">Cho phép tên miền này</button>`
-      : b ? `<button class="btn soft" data-act="rule" data-k="allow" data-d="${esc(d)}">Cho phép tên miền này</button>` : `<button class="btn bad" data-act="rule" data-k="deny" data-d="${esc(d)}">Chặn tên miền này</button>`}<button class="btn" data-act="copy" data-d="${esc(d)}">Sao chép</button></div>`);
+  const b = r ? isB(r.c) : true, line = (ic, t, s) => `<div class="row ic">${I(ic)}<span class="t"><b>${t}</b><small>${s}</small></span></div>`;
+  const go = r && r.c === 1 ? `<button class="btn main" data-act="unrule" data-k="allow" data-d="${esc(d)}">Thôi cho phép</button>` : b ? `<button class="btn main" data-act="rule" data-k="allow" data-d="${esc(d)}">${TICK}Cho phép</button>` : `<button class="btn bad" data-act="rule" data-k="deny" data-d="${esc(d)}">${STOP}Chặn</button>`;
+  sheet(`<h3>${esc(d)}</h3>` + (r ? `<p>${b ? 'Đã chặn' : 'Đã cho qua'} lúc ${clock(r.t, 1)}</p><div class="card">${r.al ? line(IC.app, esc(r.al), 'Ứng dụng gọi tới') : ''}${line(IC.filter, esc(why(r)), b ? 'Lý do bị chặn' : 'Kết quả')}${line(IC.clock, (r.k > 1 ? r.k + ' lần' : 'Một lần') + (r.ms ? ', trả lời sau ' + r.ms + ' ms' : ''), 'Loại truy vấn ' + esc(r.q))}</div>` : '<p>Đang bị chặn. Nếu một trang hoặc ứng dụng chạy sai vì tên miền này, hãy cho phép nó.</p>')
+    + sheetBar(go, `<button class="round" data-act="copy" data-d="${esc(d)}" aria-label="Sao chép tên miền"><svg viewBox="0 0 24 24">${COPY}</svg></button>`));
 }
 
 /* ---------- bộ lọc ---------- */
 let F = [], R = { allow: [], deny: [] }, V = [], verdict = '';
 const when = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'vừa cập nhật' : m < 60 ? 'cập nhật ' + m + ' phút trước' : m < 1440 ? 'cập nhật ' + Math.round(m / 60) + ' giờ trước' : 'cập nhật ' + Math.round(m / 1440) + ' ngày trước'; };
 const swrow = (act, id, on, name, sub, extra) => `<button class="row" role="switch" aria-checked="${!!on}" data-act="${act}" data-id="${esc(id)}"><span class="t"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</span><span class="sw"></span></button>`;
+/* Hàng vừa mở trang con khi chạm chữ, vừa bật tắt khi chạm công tắc */
+const swrow2 = (act, id, on, icon, name, sub, page) => `<div class="row ic">${I(icon)}<button class="t" data-act="openset" data-k="${page}"><b>${name}</b><small>${sub}</small></button><button role="switch" aria-checked="${!!on}" aria-label="${name}" data-act="${act}" data-id="${id}"><span class="sw" style="display:block"></span></button></div>`;
 const listrow = f => {
   const st = f.busy ? 'Đang tải' : f.err ? '' : f.on ? [f.n ? num(f.n) + (f.group === 'web' ? ' luật' : ' tên miền') : '', when(f.t)].filter(Boolean).join(', ') : '';
   const extra = (st ? `<small>${st}</small>` : '') + (f.err && f.on && !f.busy ? `<small class="err">${esc(f.err)}</small>` : '');
@@ -246,14 +257,15 @@ const PAGES = {
   rules: ['Luật của bạn', () => `<div class="bento">${tile('rulepage', 'data-k="allow"', IC.safe, '', 'Luôn cho phép', 'tên miền', num(R.allow.length))}${tile('rulepage', 'data-k="deny"', IC.ads, 'n', 'Luôn chặn', 'tên miền', num(R.deny.length))}</div><h2>Danh sách của bạn</h2><div class="card">${F.filter(f => f.group === 'custom').map(listrow).join('')}<button class="row" data-act="addlist"><span class="t"><b>Thêm danh sách từ đường dẫn</b></span>${GO}</button></div>`]
 };
 function openSet(k) { openPage(k, PAGES[k][0], PAGES[k][1]()); }
-function repaint() { if (PAGES[page]) put($('pagebody'), PAGES[page][1]()); }
+function repaint() { if (PAGES[page]) { put($('pagebody'), PAGES[page][1]()); pbar(); } }
 function filterTab() {
   const busy = F.some(f => f.busy), lv = S ? S.level : 'strong';
-  put($('filtercap'), `<button class="cap" data-act="update" ${busy ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang cập nhật' : `<svg viewBox="0 0 24 24">${IC.up}</svg>Cập nhật`}</button>`);
-  put($('filterbody'), `<div class="card level"><div class="lvh"><b>Mức chặn</b><span>${num(S ? S.rules : 0)} tên miền</span></div>${seg('level', 'level', [['balanced', 'Cân bằng'], ['strong', 'Mạnh'], ['max', 'Tối đa']], lv, k => `data-k="${k}"`)}<p>${{ balanced: 'Nhẹ nhất, hợp với máy ít bộ nhớ hoặc khi có ứng dụng chạy sai.', strong: 'Bao phủ rộng mà vẫn an toàn cho ngân hàng, mua sắm và mạng xã hội.', max: 'Chặn gắt nhất, kèm theo dõi của hãng máy và khung làm phiền trong trang. Đôi khi phải cho phép lại vài trang.', custom: 'Bạn đang dùng bộ lọc tự chọn. Chọn một mức để đặt lại.' }[lv]}</p></div>
+  put($('filtercap'), `<button class="hbtn" data-act="update" ${busy ? 'disabled' : ''} aria-label="${busy ? 'Đang cập nhật bộ lọc' : 'Cập nhật bộ lọc'}">${busy ? '<span class="spin"></span>' : `<svg viewBox="0 0 24 24">${IC.up}</svg>`}</button>`);
+  $('filtersub').textContent = num(S ? S.rules : 0) + ' tên miền ' + (S && S.on ? 'đang bị chặn' : 'trong bộ lọc');
+  put($('filterbody'), `${seg('level', 'level', [['balanced', 'Cân bằng'], ['strong', 'Mạnh'], ['max', 'Tối đa']], lv, k => `data-k="${k}"`)}<p class="hint" style="padding:10px 14px 12px">${{ balanced: 'Nhẹ nhất, hợp với máy ít bộ nhớ hoặc khi có ứng dụng chạy sai.', strong: 'Bao phủ rộng mà vẫn an toàn cho ngân hàng, mua sắm và mạng xã hội.', max: 'Chặn gắt nhất, kèm theo dõi của hãng máy và khung làm phiền trong trang. Đôi khi phải cho phép lại vài trang.', custom: 'Bạn đang dùng bộ lọc tự chọn. Chọn một mức để đặt lại.' }[lv]}</p>
   <div class="bento">${tile('openset', 'data-k="ads"', IC.ads, 'n', 'Quảng cáo', gSub('ads'))}${tile('openset', 'data-k="safe"', IC.safe, '', 'An toàn', gSub('safe'))}${tile('openset', 'data-k="web"', IC.web, 'b', 'Trình duyệt Lặng', gSub('web'))}${tile('openset', 'data-k="family"', IC.family, 'y', 'Gia đình', gSub('family'))}
-  <button class="tile w" data-act="openset" data-k="rules">${I(IC.rules)}<span class="t"><b>Luật của bạn</b><small>${R.allow.length} cho phép, ${R.deny.length} chặn${gAll('custom') ? ', ' + gAll('custom') + ' danh sách' : ''}</small></span>${GO}</button>
-  <button class="tile w" data-act="score">${I(IC.score, 'b')}<span class="t"><b>Kiểm tra độ mạnh</b><small>Thử với các máy chủ quảng cáo phổ biến</small></span>${GO}</button></div>
+  <button class="row ic" data-act="openset" data-k="rules">${I(IC.rules)}<span class="t"><b>Luật của bạn</b><small>${R.allow.length} cho phép, ${R.deny.length} chặn${gAll('custom') ? ', ' + gAll('custom') + ' danh sách' : ''}</small></span>${GO}</button>
+  <button class="row ic" data-act="score">${I(IC.score, 'b')}<span class="t"><b>Kiểm tra độ mạnh</b><small>Thử với các máy chủ quảng cáo phổ biến</small></span>${GO}</button></div>
   <h2>Kiểm tra một tên miền</h2><div class="card"><form class="inline" data-form="check"><input id="chk" placeholder="vd: quangcao.vn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-label="Tên miền"><button class="btn soft">Kiểm tra</button></form><div class="verdict" id="verdict" hidden></div></div>`);
   repaint();
 }
@@ -267,10 +279,10 @@ let U = null, upMsg = null;
 const DNAME = k => (DNS.find(d => d[0] === k) || ['', '?'])[1];
 Object.assign(PAGES, {
   dns: ['Máy chủ DNS', () => '<div class="card">' + DNS.map(([k, n, s]) => {
-    const v = C.dnsValue[k], sub = k === 'nextdns' ? (v ? 'Cấu hình ' + esc(v) : 'Dùng cấu hình NextDNS của bạn') : k === 'custom' ? (v ? esc(v) : 'Nhập địa chỉ HTTPS, TLS hoặc IP') : s;
+    const v = C.dnsValue[k], on = C.dns === k, sub = k === 'nextdns' ? (v ? 'Cấu hình ' + esc(v) : 'Dùng cấu hình NextDNS của bạn') : k === 'custom' ? (v ? esc(v) : 'Nhập địa chỉ HTTPS, TLS hoặc IP') : s;
     const p = ping[k], ms = p === undefined ? '' : p === 0 ? '<span class="spin"></span>' : p > 0 ? p + ' ms' : 'không nối được';
-    return `<button class="row" role="radio" aria-checked="${C.dns === k}" data-act="dns" data-k="${k}"><span class="radio"></span><span class="t"><b>${n}</b><small>${sub}</small></span><span class="v">${ms}</span></button>`;
-  }).join('') + `<button class="row" data-act="ping" ${Object.values(ping).includes(0) ? 'disabled' : ''}><span class="t"><b style="color:var(--calm)">Đo tốc độ</b></span></button></div>
+    return `<button class="row ic" role="radio" aria-checked="${on}" data-act="dns" data-k="${k}">${on ? `<span class="oi">${TICK}</span>` : I(k === 'custom' ? IC.edit : IC.web)}<span class="t"><b>${n}</b><small>${sub}</small></span><span class="v ${on ? 'yes' : ''}">${ms || (on ? 'Đang dùng' : '')}</span></button>`;
+  }).join('') + `</div><div class="card">${T('dnsauto', 'Tự đổi khi chậm', C.dnsSwapAt && C.dnsauto ? 'Đã tự đổi sang ' + DNAME(C.dns) + ' lúc ' + clock(C.dnsSwapAt) : 'Chậm hoặc mất kết nối thì chuyển sang máy nhanh nhất')}</div>
   <p class="hint">Truy vấn không phải quảng cáo được mã hoá và gửi tới máy chủ này${S && S.on && S.dnsVia ? ', đang dùng ' + esc(S.dnsVia) : ''}.</p>`],
   loc: ['Lọc', () => `<div class="card"><button class="row" data-act="apps"><span class="t"><b>Ứng dụng không lọc</b><small>Dành cho ứng dụng chạy sai khi bị lọc</small></span><span class="v">${C.excluded || ''}</span>${GO}</button>${T('bypass', 'Bịt đường vòng DNS', 'Ứng dụng tự gọi DNS của Google, Cloudflare cũng phải qua bộ lọc')}${T('cname', 'Chặn tên miền nguỵ trang', 'Phát hiện trình theo dõi núp dưới tên trang bạn đang mở')}${T('safesearch', 'Tìm kiếm an toàn', 'Google, Bing và DuckDuckGo ẩn kết quả người lớn')}${T('safeyoutube', 'YouTube hạn chế', 'Ẩn video và bình luận không hợp với trẻ em')}</div>`],
   baove: ['Bảo vệ', () => `<div class="card">${T('lookalike', 'Phát hiện trang giả mạo', 'Nhận ra tên miền nhái ngân hàng, ví điện tử, cơ quan nhà nước')}${T('cleanlinks', 'Xoá mã theo dõi trong liên kết', 'Bỏ fbclid, utm và đi thẳng tới trang đích trong trình duyệt')}<button class="row" data-act="${C.pin ? 'pinoff' : 'pinset'}"><span class="t"><b>${C.pin ? 'Bỏ mã PIN' : 'Đặt mã PIN'}</b><small>${C.pin ? 'Đang khoá: tắt chặn hay đổi bộ lọc phải nhập mã' : 'Ngăn người khác tắt chặn hoặc đổi bộ lọc'}</small></span>${GO}</button>${C.pin ? `<button class="row" data-act="pinset"><span class="t"><b>Đổi mã PIN</b></span>${GO}</button>` : ''}</div>`],
@@ -284,12 +296,11 @@ Object.assign(PAGES, {
 function setTab() {
   if (!C) return;
   const nOn = ['bypass', 'cname', 'safesearch', 'safeyoutube'].filter(k => C[k]).length;
-  put($('setbody'), `<div class="bento">
-  <button class="tile w ${U && !U.can ? 'warn' : ''}" data-act="openset" data-k="capnhat">${I(IC.up, U && !U.can ? 'n' : '')}<span class="t"><b>Tự cập nhật</b><small>${U ? esc(U.status) : ''}</small></span>${GO}</button>
-  ${tile('openset', 'data-k="dns"', IC.dns, 'b', DNAME(C.dns), 'Máy chủ DNS' + (S && S.on && S.dnsVia ? ', ' + esc(S.dnsVia) : ''))}${tile('openset', 'data-k="loc"', IC.filter, '', 'Lọc', nOn + '/4 mục đang bật' + (C.excluded ? ', ' + C.excluded + ' ứng dụng không lọc' : ''))}
-  ${tile('openset', 'data-k="baove"', IC.safe, '', 'Bảo vệ', C.pin ? 'Đang khoá bằng mã PIN' : 'Trang giả mạo, mã PIN')}${tile('openset', 'data-k="nen"', IC.run, 'y', 'Chạy nền', C.battery ? 'Đã sẵn sàng' : 'Nên bật không giới hạn pin')}
-  <div class="tile w still">${I(IC.moon, 'b')}<span class="t"><b>Nền</b></span>${seg('theme', 'theme', [['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']], C.theme, k => `data-k="${k}"`)}</div>
-  ${tile('openset', 'data-k="dulieu"', IC.data, 'n', 'Dữ liệu', 'lượt đã chặn từ trước tới nay', num(S && S.allBlocked))}${tile('openset', 'data-k="trogiup"', IC.help, '', 'Trợ giúp', 'Chẩn đoán, giới hạn')}</div>`);
+  put($('setbody'), `<div class="bento">${U && U.can ? swrow2('upset', 'on', U.on, IC.up, 'Tự cập nhật', esc(U.status), 'capnhat') : tile('openset', 'data-k="capnhat"', IC.up, 'n', 'Tự cập nhật', U ? esc(U.status) : '')}</div>
+  <div class="bento">${tile('openset', 'data-k="dns"', IC.dns, '', 'Máy chủ DNS', DNAME(C.dns) + (S && S.on && S.dnsVia ? ', ' + esc(S.dnsVia) : ''))}${tile('openset', 'data-k="loc"', IC.filter, '', 'Lọc', nOn + '/4 mục đang bật' + (C.excluded ? ', ' + C.excluded + ' ứng dụng không lọc' : ''))}
+  ${tile('openset', 'data-k="baove"', IC.safe, '', 'Bảo vệ', C.pin ? 'Đang khoá bằng mã PIN' : 'Trang giả mạo, mã PIN')}${tile('openset', 'data-k="nen"', IC.run, '', 'Chạy nền', C.battery ? 'Đã sẵn sàng' : 'Nên bật không giới hạn pin')}
+  ${tile('openset', 'data-k="dulieu"', IC.data, '', 'Dữ liệu', 'Đã chặn ' + num(S && S.allBlocked) + ' lượt từ trước tới nay')}${tile('openset', 'data-k="trogiup"', IC.help, '', 'Trợ giúp', 'Chẩn đoán, giới hạn')}</div>
+  <h2>Nền</h2>${seg('theme', 'theme', [['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']], C.theme, k => `data-k="${k}"`)}`);
   repaint();
 }
 window.__upd = (st, p, t) => { upMsg = { st, p, t }; if (page === 'capnhat') repaint(); if (st === 2 || st === 6 || st === 7) loadUpd().then(() => { setTimeout(() => { upMsg = null; loadUpd(); }, 6000); }); };
@@ -303,10 +314,12 @@ async function pingAll() {
 
 /* ---------- trang con ---------- */
 let page = null, parent = null, sheetOn = false;
-function openPage(name, title, html, up) { page = name; parent = up || null; $('pagetitle').textContent = title; $('pagebody').__h = null; put($('pagebody'), html); $('page').scrollTop = 0; $('page').classList.add('on'); }
-function closePage() { if (page === 'apps') ask('applyExcluded').then(loadSettings); if (parent) { const k = parent; openSet(k); refresh(); return; } page = null; $('page').classList.remove('on'); refresh(); }
+const PBAR = { dns: ['ping', 'Đo tốc độ', () => Object.values(ping).includes(0)], score: ['score', 'Kiểm tra lại'] };
+function pbar() { const b = PBAR[page], e = $('pbar'); e.hidden = !b; if (b) put(e, `<button data-act="back" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="btn" data-act="${b[0]}" ${b[2] && b[2]() ? 'disabled' : ''}><svg viewBox="0 0 24 24">${IC.score}</svg>${b[1]}</button>`); }
+function openPage(name, title, html, up) { page = name; setTimeout(pbar); parent = up || null; $('pagetitle').textContent = title; $('pagebody').__h = null; put($('pagebody'), html); $('page').scrollTop = 0; $('page').classList.add('on'); }
+function closePage() { if (page === 'apps') ask('applyExcluded').then(loadSettings); if (parent) { const k = parent; openSet(k); refresh(); return; } page = null; $('page').classList.remove('on'); ring.wake(); refresh(); }
 function sheet(html) { sheetOn = true; $('sheet').__h = null; put($('sheet'), html); $('sheet').classList.add('on'); $('scrim').classList.add('on'); }
-function closeSheet() { sheetOn = false; if (document.activeElement) document.activeElement.blur(); $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeSheet() { sheetOn = false; if (document.activeElement) document.activeElement.blur(); $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); ring.wake(); }
 window.__back = () => { if (pinDone) { pinEnd(false); return true; } if (sheetOn) { closeSheet(); return true; } if (page) { closePage(); return true; } if (tab !== 'home') { go('home'); return true; } return false; };
 
 function rulePage(k) {
@@ -356,7 +369,7 @@ const A = {
     if (!on) { S.on = false; S.paused = 0; home(); }
     setTimeout(poll, 250); setTimeout(poll, 700);
   },
-  openset(d) { tick(); openSet(d.k); }, gofilters() { pick('filters'); }, gochart() { $('chart').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  openset(d) { tick(); openSet(d.k); }, gofilters() { pick('filters'); }, async godns() { tick(); await loadSettings(); openSet('dns'); }, gochart() { $('chart').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   async upset() { tick(); U.on = !U.on; repaint(); await ask('updSet', { on: U.on }); loadUpd(); },
   async upnow() { tick(); upMsg = { st: 1, p: 0, t: 'Đang kiểm tra…' }; repaint(); await ask('updNow'); },
   async upperm() { tick(); closeSheet(); await ask('updPerm'); },
@@ -546,4 +559,4 @@ ring.jump(S.on && !isPaused());
 __theme(B0.dark);
 go('home');
 if (B0.ask) __intent(B0.ask);
-loadUpd().then(u => { if (u && u.ask && !B0.ask) sheet(`<div class="ask">${I(IC.up)}</div><h3>Để Lặng tự lên bản mới</h3><p>Bật “Cho phép cài ứng dụng từ nguồn này” một lần. Từ đó Lặng tự tải và tự cài bản mới khi bạn không dùng máy, không mất dữ liệu.</p><div class="stack"><button class="btn main" data-act="upperm">Mở cài đặt</button><button class="btn" data-act="uplater">Để sau</button></div>`); });
+loadUpd().then(u => { if (u && u.ask && !B0.ask) sheet(`<h3>Để Lặng tự lên bản mới</h3><p>Chỉ cần làm một lần. Sau đó ứng dụng tự tải và tự cài.</p><div class="card steps"><div><i>1</i>Chạm Mở cài đặt</div><div><i>2</i>Bật “Cho phép từ nguồn này”</div></div>` + sheetBar('<button class="btn main" data-act="upperm">Mở cài đặt</button>')); });

@@ -69,7 +69,7 @@ import org.json.JSONObject;
 
 /** Trình duyệt chặn quảng cáo ngay trong trang. Thanh công cụ là một WebView riêng nằm ở đáy. */
 public final class BrowserActivity extends Activity {
-    private static final int FILE = 1, BAR = 58, LIVE = 5;
+    private static final int FILE = 1, BAR = 76, LIVE = 5;
     /** Cửa sổ đăng nhập và thanh toán cần mở thật, không coi là quảng cáo. */
     private static final Set<String> TRUSTED = new HashSet<String>(Arrays.asList(
             "accounts.google.com", "www.facebook.com", "m.facebook.com", "appleid.apple.com", "login.microsoftonline.com",

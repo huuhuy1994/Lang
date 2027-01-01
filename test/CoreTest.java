@@ -96,6 +96,8 @@ public class CoreTest {
         ok("safesearch", "forcesafesearch.google.com".equals(r.check("www.google.com.vn").target) && "forcesafesearch.google.com".equals(r.check("google.com").target) && r.check("mail.google.com").target==null && r.check("google.dev").target==null);
         ok("đường vòng DNS", r.check("chrome.cloudflare-dns.com").code==Rules.BYPASS && r.check("cloudflare.com").code==Rules.PASS); ok("youtube", "restrict.youtube.com".equals(r.check("www.youtube.com").target));
 
+        ok("đổi DNS khi chậm", Upstream.better(400, new long[]{-1, 30, 60, 90}) == 1 && Upstream.better(-1, new long[]{-1, -1, 500, 90}) == 3
+            && Upstream.better(120, new long[]{-1, 10, 10, 10}) == -1 && Upstream.better(200, new long[]{-1, 150, 190, -1}) == -1 && Upstream.better(-1, new long[]{-1, -1, -1, -1}) == -1);
         ok("mã NextDNS", "a1b2c4".equals(Upstream.nextDnsId("https://my.nextdns.io/a1b2c4/setup")) && "abc123".equals(Upstream.nextDnsId("ABC123")) && "a1b2c3".equals(Upstream.nextDnsId("a1b2c3.dns.nextdns.io")) && "a1b2c3".equals(Upstream.nextDnsId("https://dns.nextdns.io/a1b2c3")) && Upstream.nextDnsId("nextdns.io")==null && Upstream.nextDnsId("1234567")==null);
         ok("chuẩn hoá", "a.b.com".equals(DomainHash.normalize(" https://A.b.com:443/x?y ")) && DomainHash.normalize("1.2.3.4")==null && DomainHash.normalize("abc")==null && DomainHash.normalize("có dấu.vn")==null);
 

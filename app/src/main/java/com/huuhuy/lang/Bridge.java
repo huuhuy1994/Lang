@@ -320,6 +320,7 @@ public final class Bridge {
                 .put("autostart", core.flag("autostart", true)).put("autoupdate", core.flag("autoupdate", true))
                 .put("bypass", core.flag("bypass", true)).put("lookalike", core.flag("lookalike", true)).put("cleanlinks", core.flag("cleanlinks", true)).put("pin", core.hasPin()).put("cname", core.flag("cname", true)).put("safesearch", core.flag("safesearch", false))
                 .put("safeyoutube", core.flag("safeyoutube", false)).put("theme", core.prefs.getString("theme", "auto"))
+                .put("dnsauto", core.flag("dnsauto", false)).put("dnsSwapAt", core.prefs.getLong("dnsSwapAt", 0))
                 .put("excluded", core.set("excluded").size())
                 .put("battery", pm.isIgnoringBatteryOptimizations(a.getPackageName()));
     }
@@ -352,7 +353,7 @@ public final class Bridge {
         } catch (IOException e) {
             return error(e.getMessage());
         }
-        core.prefs.edit().putString("dns", kind).putString("dns_" + kind, value).apply();
+        core.prefs.edit().putString("dns", kind).putString("dns_" + kind, value).remove("dnsSwapAt").apply();
         core.applyUpstream();
         return null;
     }
