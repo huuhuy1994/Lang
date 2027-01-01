@@ -37,11 +37,11 @@ jobs:
           s=open('/tmp/b.html').read(); i=s.index('</style>'); open('tools/browser.src.html','w').write(s[:i]+sys.argv[1]+chr(10)+s[i:])
           P
           CODE=100 NAME=3.0.1 KEY=/tmp/thu.p12 PASS=dungthu123 ./build.sh > /tmp/vb.log 2>&1 || tail /tmp/vb.log; cp build/Lang-3.0.1.apk /tmp/$1.apk; }
-          vb v2 '.sheet,.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
-          vb v3 '.icons{display:none!important}'
-          vb v4 '.sheet{overflow:visible!important;max-height:none!important}'
-          vb v5 '.sheet,.sheet *{box-shadow:none!important}'
-          vb v6 '.sheet{transition:none!important}'
+          vb v2 '.sheet{background:var(--sheen),linear-gradient(var(--g1),var(--g2)),var(--scene) 50% 40%/100vw 100vh,var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
+          vb v3 '.sheet{background:var(--sheen),linear-gradient(var(--g1),var(--g2)),var(--scene) 50% 40%/100vw 100vh,var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.wrap.glass,.bar>button,.home *,.edit *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
+          vb v4 '.sheet{background:var(--sheen),linear-gradient(var(--g1),var(--g2)),var(--scene) 50% 40%/100vw 100vh,var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.sheet .card,.icons{will-change:transform}'
+          vb v5 '.sheet{background:var(--sheen),linear-gradient(var(--g1),var(--g2)),var(--scene) 50% 40%/100vw 100vh,var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.wrap.glass,.bar>button,.home *,.edit *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.sheet .card,.icons{will-change:transform}'
+          vb v6 '.sheet{background:var(--sheen),linear-gradient(var(--g1),var(--g2)),var(--scene) 50% 40%/100vw 100vh,var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.wrap.glass,.bar>button,.home *,.edit *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.sheet{max-height:none!important;overflow:visible!important}'
           B=$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | sort -V | tail -1); $B/apksigner verify --print-certs /tmp/out/app.apk | grep SHA-256 | head -3 | tee /tmp/out/chuky.txt; $B/aapt2 dump badging /tmp/out/app.apk | grep -E "^package|application-label:" | tee -a /tmp/out/chuky.txt
       - name: Unit test
         continue-on-error: true
