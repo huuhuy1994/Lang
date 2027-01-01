@@ -19,6 +19,13 @@ say("Android", sh("getprop ro.build.version.release").strip(), "API", sh("getpro
 for i in range(60):  # chờ máy khởi động hẳn rồi yên 25 giây
     if sh("getprop sys.boot_completed",t=20).strip()=="1" and "package:" in sh("pm list packages android",t=20): break
     time.sleep(5)
+time.sleep(15)
+if sh("getprop ro.build.version.sdk").strip()>="37":
+    # Ảnh máy ảo Android 17 có lỗi lấy mẫu màu làm sập surfaceflinger liên tục; tắt lấy mẫu rồi khởi động lại giao diện
+    say(adb("root").strip()); time.sleep(6); adb("wait-for-device"); sh("setprop debug.sf.luma_sampling 0"); sh("stop"); time.sleep(4); sh("start"); time.sleep(20)
+    for i in range(60):
+        if sh("getprop sys.boot_completed",t=20).strip()=="1" and "package:" in sh("pm list packages android",t=20): break
+        time.sleep(3)
 time.sleep(25)
 for i in range(8):
     o=adb("install","-g",A,t=300).strip(); say(o[:420].replace("\n"," / "))

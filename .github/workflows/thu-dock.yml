@@ -43,7 +43,7 @@ jobs:
           disk-size: 8192M
           cores: 4
           disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none -feature -ReadColorBufferDma
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: /usr/bin/python3 tools/ci/capnhat.py
       - if: always() && matrix.api == '35'
         run: |
